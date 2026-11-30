@@ -66,6 +66,8 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name=NOM,
+    # Logo Divix sur l'exécutable (barre des tâches, raccourcis, Explorateur).
+    icon='installer/images/divix.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
