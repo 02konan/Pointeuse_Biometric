@@ -1,20 +1,16 @@
-from flask import render_template, request,send_file, redirect, url_for, jsonify, send_from_directory, Response, session, flash
-from programme.read_data import pointeuse,historique_pointage,read_matricule_section,read_data_from_pr,verification_prof,pointage_invalid,read_raports,read_data_from_db,read_utilisateur,read_idsection,read_idrole,read_matricule, read_data_employe,read_data_presence,read_data_pointeuse,verification_utilisateur,generer_presence
+from flask import render_template, request,send_file, redirect, url_for, jsonify, Response, session, flash
+from programme.read_data import historique_pointage,read_data_from_pr,verification_prof,pointage_invalid,read_raports,read_data_from_db,read_utilisateur,read_idsection,read_idrole,read_matricule, read_data_employe,read_data_presence,read_data_pointeuse,verification_utilisateur,generer_presence
 from programme.Creat_data import creat_data_employee, creat_data_pointeuse,cret_User
 from programme.detecteur import get_etats_pointeuses
 from programme.attendance import programme_valider
-from programme.read_superadmin import historique_data,read_data_Admin,read_pointage,read_admin_presence,pointage_admin_invalid,data_chatjs,generer_presence_idsection,generer_presence_idemployee
-from programme.transfert_empreintes import transfert_empreintes
+from programme.read_superadmin import historique_data,read_data_Admin,read_admin_presence,pointage_admin_invalid,data_chatjs,generer_presence_idsection,generer_presence_idemployee
 from programme.enrollement import enroler_carte, enroler_utilisateur
 from programme.arriere_plan import demarrer_services
 from werkzeug.utils import secure_filename
-import importlib
 from programme.gerenerateurPdf import generer_fiche_presence_pdf
-from datetime import datetime,timedelta
-import threading
-import time
+from datetime import datetime
 from functools import wraps
-from programme.eduflowApi import api_programme,sync_programme_periodique
+from programme.eduflowApi import api_programme
 from programme.emploi_du_temps import EmploiDuTempsService, ErreurImport, MODELE_CSV
 import os
 from App.factory import ApplicationFactory
@@ -958,8 +954,8 @@ app = create_app()
 
 def lancer_flask():
     app.run(
-        host="127.0.0.1",
-        port=5000,
+        host=os.getenv("HOST", "0.0.0.0"),
+        port=int(os.getenv("PORT", "5000")),
         debug=False,
         use_reloader=False,
         threaded=True
@@ -967,25 +963,5 @@ def lancer_flask():
 
 
 if __name__ == '__main__':
-    
-    
     demarrer_services()
-    serveur = threading.Thread(
-        target=lancer_flask,
-        daemon=True
-    )
-    serveur.start()
-
-    
-    time.sleep(2)
-
-   
-    webview = importlib.import_module('webview')
-    webview.create_window(
-        "Divix-Biometric",
-        "http://127.0.0.1:5000",
-        width=1400,
-        height=850,
-        min_size=(1000, 650)
-    )
-    webview.start()
+    lancer_flask()

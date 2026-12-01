@@ -35,9 +35,8 @@ hiddenimports = (
 )
 
 # Paquets qui chargent des fichiers ou des modules à l'exécution :
-# pywebview (moteurs de fenêtre, pythonnet sous Windows), WeasyPrint (feuilles
-# de style), reportlab (polices).
-for paquet in ('webview', 'weasyprint', 'reportlab'):
+# WeasyPrint (feuilles de style), reportlab (polices).
+for paquet in ('weasyprint', 'reportlab'):
     d, b, h = collect_all(paquet)
     datas += d
     binaries += b
