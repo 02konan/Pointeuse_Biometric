@@ -153,3 +153,82 @@ class SuperviseurTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CartesEtEmpreintesPartageesTests(unittest.TestCase):
+    """Utilisateurs, cartes et empreintes partagés entre pointeuses via la base."""
+
+    def setUp(self):
+        from zk.user import User
+
+        self.User = User
+        self.fabrique, self.curseur = fausse_base()
+        self.surveillance = SurveillancePointeuse(5, "192.168.1.204", self.fabrique)
+
+    def requetes(self, debut):
+        return [a.args for a in self.curseur.execute.call_args_list if a.args[0].startswith(debut)]
+
+    def test_recupere_puis_distribue_sans_ecraser(self):
+        conn = fausse_pointeuse()
+        conn.get_users.return_value = [
+            self.User(1, "KOUASSI Jean", 0, "", "", "PROF001", 111),   # inconnu de la base
+            self.User(2, "YAO Awa", 0, "", "", "PROF002", 222),        # carte absente en base
+            self.User(3, "KONAN Paul", 0, "", "", "PROF003", 0),       # carte à recevoir
+            self.User(4, "BAMBA Ali", 0, "", "", "PROF004", 444),      # carte différente en base
+        ]
+        self.curseur.fetchall.return_value = [
+            ("PROF002", "YAO Awa", 0, 0),
+            ("PROF003", "KONAN Paul", 333, 0),
+            ("PROF004", "BAMBA Ali", 999, 0),
+            ("PROF005", "DIABATE Djeneba", 555, 14),   # à créer, administratrice
+            ("PROF006", "SORO Ibrahim", 111, 0),       # sa carte est à PROF001 ici
+        ]
+
+        self.surveillance._synchroniser_cartes(conn)
+
+        insertions = self.requetes("INSERT INTO utilisateurs_pointeuse")
+        self.assertEqual([a[1][0] for a in insertions], ["PROF001"])
+        self.assertEqual(insertions[0][1][4], 5)  # pointeuse d'origine
+        self.assertEqual([a[1] for a in self.requetes("UPDATE utilisateurs_pointeuse")], [(222, "PROF002")])
+
+        ecritures = {a.kwargs["user_id"]: a.kwargs for a in conn.set_user.call_args_list}
+        self.assertEqual(set(ecritures), {"PROF003", "PROF005", "PROF006"})
+        self.assertEqual((ecritures["PROF003"]["uid"], ecritures["PROF003"]["card"]), (3, 333))
+        self.assertEqual((ecritures["PROF005"]["uid"], ecritures["PROF005"]["card"],
+                          ecritures["PROF005"]["privilege"]), (5, 555, 14))
+        # Créé, mais sans la carte détenue par PROF001 ; PROF004 garde sa carte.
+        self.assertEqual(ecritures["PROF006"]["card"], 0)
+        conn.enable_device.assert_called()
+
+    def test_rien_a_faire_ne_touche_pas_la_pointeuse(self):
+        conn = fausse_pointeuse()
+        conn.get_users.return_value = [self.User(1, "KOUASSI Jean", 0, "", "", "PROF001", 111)]
+        self.curseur.fetchall.return_value = [("PROF001", "KOUASSI Jean", 111, 0)]
+
+        self.surveillance._synchroniser_cartes(conn)
+
+        conn.set_user.assert_not_called()
+        conn.disable_device.assert_not_called()
+
+    def test_empreintes_manquantes_envoyees(self):
+        from zk.finger import Finger
+
+        conn = fausse_pointeuse()
+        conn.get_users.return_value = [
+            self.User(7, "KOUASSI Jean", 0, "", "", "PROF001", 0),
+            self.User(8, "YAO Awa", 0, "", "", "PROF002", 0),
+        ]
+        conn.get_templates.return_value = [Finger(7, 0, 1, b"deja-la")]
+        self.curseur.fetchall.return_value = [
+            ("PROF001", 0, b"autre-version"),   # doigt déjà présent : jamais remplacé
+            ("PROF001", 1, b"jean-index"),
+            ("PROF001", 1, b"doublon"),          # doublon en base : ignoré
+            ("PROF002", 6, b"awa-pouce"),
+            ("PROF999", 0, b"absent"),           # inconnu de la pointeuse
+        ]
+
+        self.surveillance._distribuer_empreintes(conn)
+
+        envois = {u.user_id: [(d.uid, d.fid, d.template) for d in doigts]
+                  for u, doigts in (a.args for a in conn.save_user_template.call_args_list)}
+        self.assertEqual(envois, {"PROF001": [(7, 1, b"jean-index")], "PROF002": [(8, 6, b"awa-pouce")]})
