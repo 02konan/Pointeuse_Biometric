@@ -10,10 +10,14 @@
   let attendancePieChart = null;
   let dernieresDonnees = null;
 
+  // Graphite (présents), bleu électrique (absents), bleu clair (retards) :
+  // la palette du modèle Backoffice, dans les couleurs de la charte.
   const PALETTE = {
-    primary: "#4361ee",
-    danger: "#dc2626",
-    warning: "#f59e0b",
+    get primary() {
+      return themeSombre() ? "#edf0f7" : "#1c1c1c";
+    },
+    danger: "#3d6dff",
+    warning: "#a9bdff",
   };
 
   function themeSombre() {
@@ -25,7 +29,7 @@
   }
 
   function couleurTexte() {
-    return themeSombre() ? "#94a1bb" : "#6b7689";
+    return themeSombre() ? "#9a9fab" : "#6b7180";
   }
 
   function optionsCommunes() {
@@ -102,38 +106,33 @@
       .catch((e) => console.error("Chargement du tableau de bord impossible :", e));
   }
 
-  function afficherActivites(activites) {
-    const conteneur = document.getElementById("recent-activity-list");
-    if (!conteneur) return;
+  function echapper(texte) {
+    return String(texte ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
 
+  // Activité récente : une ligne de tableau par pointage (modèle Backoffice).
+  function afficherActivites(activites) {
+    const corps = document.getElementById("recent-activity-list");
+    if (!corps) return;
     if (!activites || !activites.length) {
-      conteneur.innerHTML =
-        '<li class="list-group-item"><div class="empty-state"><i class="fas fa-inbox"></i>Aucune activité récente</div></li>';
+      corps.innerHTML =
+        '<tr><td colspan="4"><div class="empty-state"><i class="fas fa-inbox"></i>Aucune activité récente</div></td></tr>';
       return;
     }
-
-    conteneur.innerHTML = "";
-    activites.forEach(function (ligne) {
-      const [nom, date, statut, section] = ligne;
-      const arrivee = statut === "Arrivée enregistrée";
-      const item = document.createElement("li");
-      item.className = "list-group-item d-flex justify-content-between align-items-center gap-3";
-      item.innerHTML = `
-        <div class="d-flex align-items-center gap-2 min-w-0">
-          <span class="stat-icon bg-${arrivee ? "success" : "danger"}-soft" style="width:38px;height:38px;font-size:.9rem">
-            <i class="fas ${arrivee ? "fa-arrow-right-to-bracket" : "fa-arrow-right-from-bracket"} text-${arrivee ? "success" : "danger"}"></i>
-          </span>
-          <div class="min-w-0">
-            <div class="fw-semibold text-truncate">${nom ?? ""}</div>
-            <span class="badge bg-${arrivee ? "success" : "danger"}">${statut ?? ""}</span>
-          </div>
-        </div>
-        <div class="text-end">
-          <div class="small">${date ? new Date(date).toLocaleString("fr-FR") : ""}</div>
-          ${section ? `<small class="text-muted">${section}</small>` : ""}
-        </div>`;
-      conteneur.appendChild(item);
-    });
+    corps.innerHTML = activites
+      .map(function (ligne) {
+        const [nom, date, statut, section] = ligne;
+        const initiales = String(nom || "?").trim().split(/\s+/).slice(0, 2).map((m) => m[0]).join("").toUpperCase();
+        const arrivee = statut === "Arrivée enregistrée";
+        const d = date ? new Date(date) : null;
+        return `<tr>
+          <td><div class="dash-personne"><span class="dash-initiales">${echapper(initiales)}</span><strong>${echapper(nom)}</strong></div></td>
+          <td><span class="dash-puce">${echapper(section || "—")}</span></td>
+          <td class="dash-date">${d ? d.toLocaleDateString("fr-FR") + "<br>" + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+          <td><span class="dash-statut ${arrivee ? "arrivee" : "depart"}">${arrivee ? "Arrivée" : "Départ"}</span></td>
+        </tr>`;
+      })
+      .join("");
   }
 
   function dessinerGraphiques(data) {
@@ -155,7 +154,7 @@
               data: [presents, absents, retards],
               backgroundColor: [PALETTE.primary, PALETTE.danger, PALETTE.warning],
               borderRadius: 8,
-              maxBarThickness: 64,
+              maxBarThickness: 48,
             },
           ],
         },

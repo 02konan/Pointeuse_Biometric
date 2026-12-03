@@ -1,29 +1,29 @@
 {% import "macros.html" as ui %}
-<div id="dashboard-content" class="content-section">
-  <div class="page-header">
-    <div>
-      <h1><span class="page-header-icon"><i class="fas fa-chalkboard-user"></i></span> Bonjour {{ session['username'] }}</h1>
-      <p>Suivi de vos pointages et de vos heures effectuées.</p>
+<div id="dashboard-content" class="content-section dash">
+  {% call ui.salutation("suivi de vos pointages et de vos heures effectuées.") %}
+    <a class="btn btn-primary" href="{{ url_for('intf_presence') }}">
+      <i class="fas fa-circle-check me-2"></i>Mes pointages
+    </a>
+  {% endcall %}
+
+  <div class="row g-3 mb-3">
+    <div class="col-xxl-3 col-lg-6">
+      {{ ui.hero("Pointages du mois", 'new-pointage', 'bar-new-employee',
+                 "passages enregistrés sur les pointeuses",
+                 url_for('intf_presence'), "Voir mes pointages",
+                 url_for('intf_pointage_invalie'), "Pointages invalides") }}
     </div>
-    <div class="page-header-actions">
-      <a class="btn btn-outline-primary btn-sm" href="{{ url_for('intf_presence') }}">
-        <i class="fas fa-circle-check me-2"></i>Mes pointages
-      </a>
+    <div class="col-xxl-4 col-lg-6">
+      <div class="row g-3 h-100">
+        <div class="col-6">{{ ui.kpi("Présent", 'presents-prof', "fa-user-check", "aujourd'hui") }}</div>
+        <div class="col-6">{{ ui.kpi("Absent", 'absents-prof', "fa-user-xmark", "aujourd'hui") }}</div>
+        <div class="col-12">{{ ui.kpi("Retards", 'retard-prof', "fa-clock", "aujourd'hui", ton='accent') }}</div>
+      </div>
+    </div>
+    <div class="col-xxl-5">
+      {{ ui.carte_graphique("Ma journée", "présences, absences et retards", 'attendanceChart') }}
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
-    {{ ui.stat("Présents aujourd'hui", "presents-prof", "bar-present", "fa-user-check", "primary") }}
-    {{ ui.stat("Absents aujourd'hui", "absents-prof", "bar-absent", "fa-user-xmark", "danger") }}
-    {{ ui.stat("Retards aujourd'hui", "retard-prof", "bar-retard", "fa-clock", "warning") }}
-    {{ ui.stat("Pointages du mois", "new-pointage", "bar-new-employee", "fa-calendar-check", "info") }}
-  </div>
-
-  <div class="row g-3 mb-4">
-    <div class="col-12">{{ ui.graphique("Tendance de présence", "attendanceChart", "300px") }}</div>
-  </div>
-
-  <div class="row g-3">
-    <div class="col-12">{{ ui.activite("recent-activity-list") }}</div>
-  </div>
+  {{ ui.activite_tableau('recent-activity-list', "Mes derniers pointages", url_for('intf_presence')) }}
 </div>

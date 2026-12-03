@@ -58,11 +58,17 @@
 
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
-    <i class="fas fa-fingerprint"></i>
-    <span class="sidebar-brand">
-      <strong>Divix</strong>
-      <small>Pointage</small>
+    <span class="sidebar-logo">
+      <img src="{{ url_for('static', filename='images/divix-symbole-blanc.svg') }}" alt="" />
     </span>
+    <span class="sidebar-brand">
+      <strong>Divix.</strong>
+      <small>Biometric</small>
+    </span>
+    <button class="sidebar-collapse" id="sidebar-collapse" type="button"
+            aria-label="Réduire ou déplier le menu" title="Réduire le menu">
+      <i class="fas fa-table-columns"></i>
+    </button>
   </div>
 
   <nav class="sidebar-menu" aria-label="Navigation principale">
@@ -79,15 +85,6 @@
   </nav>
 
   <div class="sidebar-footer">
-    <div class="sidebar-user">
-      <div class="avatar">
-        <img src="{{ url_for('static', filename='images/icons8-test-account-96.png') }}" alt="" />
-      </div>
-      <div class="sidebar-user-info">
-        <strong>{{ session['username'] }}</strong>
-        <small>{{ session['role'] }}</small>
-      </div>
-    </div>
     <a href="{{ url_for('logout') }}" class="sidebar-logout" data-title="Déconnexion">
       <i class="fas fa-right-from-bracket"></i><span>Déconnexion</span>
     </a>

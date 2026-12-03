@@ -6,6 +6,7 @@ from datetime import datetime, time, timedelta
 from openpyxl import load_workbook
 import pymysql
 
+from database.connection import DatabaseConfigurationError
 from programme.base_donnee import connexion
 
 JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
@@ -309,7 +310,7 @@ class EmploiDuTempsService:
                         )
                         ajoutes += 1
                 conn.commit()
-        except pymysql.MySQLError as erreur:
+        except (pymysql.MySQLError, DatabaseConfigurationError) as erreur:
             raise ErreurImport(
                 f"La base de données a refusé l'import, rien n'a été enregistré : {erreur}"
             )
@@ -334,7 +335,7 @@ class EmploiDuTempsService:
 
  
                     lignes = curseur.fetchall()
-        except pymysql.MySQLError as erreur:
+        except (pymysql.MySQLError, DatabaseConfigurationError) as erreur:
             print(f"[ERREUR] Lecture de l'emploi du temps : {erreur}")
             raise ErreurImport(f"Lecture de l'emploi du temps impossible : {erreur}")
         return [

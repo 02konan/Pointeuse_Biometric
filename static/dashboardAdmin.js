@@ -114,81 +114,30 @@ function updateProgressBar(elementId, percentage) {
     element.setAttribute('aria-valuenow', clampedPercentage.toFixed(0));
 }
 
-// Fonction pour mettre à jour l'activité récente
+// Activité récente : une ligne de tableau par pointage (initiales, section,
+// date, statut), comme dans le modèle Backoffice.
 function updateRecentActivity(activities) {
-    const activityList = document.getElementById('dash_recent-activity-list');
-    if (!activityList) return;
-    
-    activityList.innerHTML = '';
-    
-    if (!activities || activities.length === 0) {
-        activityList.innerHTML = `
-            <li class="list-group-item">
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    Aucune activité récente
-                </div>
-            </li>
-        `;
-        return;
-    }
-    
-    activities.forEach(activity => {
-        const li = document.createElement('li');
-        li.className = 'list-group-item';
-        
-        let icon = 'fa-circle';
-        let iconColor = 'text-secondary';
-        let statusBadgeClass = 'bg-secondary';
-        
-        const status = activity.status;
+    const corps = document.getElementById('dash_recent-activity-list');
+    if (!corps) return;
+    corps.innerHTML = (activities || []).length
+        ? activities.map(a => ligneActivite(a.nom, a.date_pointage, a.status, a.section)).join('')
+        : '<tr><td colspan="4"><div class="empty-state"><i class="fas fa-inbox"></i>Aucune activité récente</div></td></tr>';
+}
 
-        
-        if (status.includes('Arrivée enregistrée')) {
-            icon = 'fa-check-circle';
-            iconColor = 'text-success';
-            statusBadgeClass = 'bg-success';
-        }else{
-            icon = 'fa-times-circle';
-            iconColor = 'text-danger';
-            statusBadgeClass = 'bg-danger';
-        } 
-        
-        let dateFormatee = '';
-        let heureFormatee = '';
-        if (activity.date_pointage) {
-            const date = new Date(activity.date_pointage);
-            dateFormatee = date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-            heureFormatee = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        }
-        
-        li.innerHTML = `
-            <div class="d-flex align-items-start">
-                <div class="me-3">
-                    <i class="fas ${icon} ${iconColor} fa-lg"></i>
-                </div>
-                <div class="flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <strong>${activity.nom || 'Employé inconnu'}</strong>
-                            <p class="mb-1 text-muted small">
-                                <span class="badge ${statusBadgeClass}">${activity.status || 'Non défini'}</span>
-                            </p>
-                        </div>
-                        <div class="text-end">
-                            <small class="text-muted d-block">${dateFormatee}</small>
-                            <small class="text-muted">${heureFormatee}</small>
-                            <p class="mb-1 text-muted small">
-                                <i class="fas fa-building me-1"></i>${activity.section || 'Section inconnue'}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        activityList.appendChild(li);
-    });
+function echapper(texte) {
+    return String(texte ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function ligneActivite(nom, date, statut, section) {
+    const initiales = String(nom || '?').trim().split(/\s+/).slice(0, 2).map(m => m[0]).join('').toUpperCase();
+    const arrivee = String(statut || '').includes('Arrivée');
+    const d = date ? new Date(date) : null;
+    return `<tr>
+        <td><div class="dash-personne"><span class="dash-initiales">${echapper(initiales)}</span><strong>${echapper(nom || 'Employé inconnu')}</strong></div></td>
+        <td><span class="dash-puce">${echapper(section || '—')}</span></td>
+        <td class="dash-date">${d ? d.toLocaleDateString('fr-FR') + '<br>' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '—'}</td>
+        <td><span class="dash-statut ${arrivee ? 'arrivee' : 'depart'}">${arrivee ? 'Arrivée' : 'Départ'}</span></td>
+    </tr>`;
 }
 
 // Variables pour les graphiques
@@ -219,57 +168,28 @@ function updateAttendanceLineChart(data) {
     const chartjs_absents = data.chartjs_absents || [];
     const chartjs_retard = data.chartjs_retard || [];
 
+    // Barres façon Backoffice : présents en graphite, absents et retards
+    // dans les bleus de la charte.
     attendanceChart = new Chart(ctx, {
-        type: 'line',
+        type: 'bar',
         data: {
             labels: labels,
             datasets: [
-                {
-                    label: 'Présents',
-                    data: chartjs_Presents,
-                    borderColor: '#4361ee',
-                    backgroundColor: 'rgba(67, 97, 238, 0.12)',
-                    tension: 0.4,
-                    fill: true
-                },
-                {
-                    label: 'Absents',
-                    data: chartjs_absents,
-                    borderColor: '#dc2626',
-                    backgroundColor: 'rgba(220, 38, 38, 0.12)',
-                    tension: 0.4,
-                    fill: true
-                },
-                {
-                    label: 'Retards',
-                    data: chartjs_retard,
-                    borderColor: '#f59e0b',
-                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                    tension: 0.4,
-                    fill: true
-                }
+                { label: 'Présents', data: chartjs_Presents, backgroundColor: couleurPrincipale(), borderRadius: 6, maxBarThickness: 22 },
+                { label: 'Absents', data: chartjs_absents, backgroundColor: '#3d6dff', borderRadius: 6, maxBarThickness: 22 },
+                { label: 'Retards', data: chartjs_retard, backgroundColor: '#a9bdff', borderRadius: 6, maxBarThickness: 22 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'top', labels: { color: couleurTexte(), usePointStyle: true, padding: 16 } },
-                tooltip: {
-                    mode: 'index',
-                    intersect: false,
-                    callbacks: {
-                        label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} employés`
-                    }
-                }
+                legend: { position: 'top', align: 'end', labels: { color: couleurTexte(), usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 8, padding: 14 } },
+                tooltip: { mode: 'index', intersect: false, callbacks: { label: c => `${c.dataset.label} : ${c.parsed.y} employés` } }
             },
             scales: {
-                x: { ticks: { color: couleurTexte() }, grid: { color: couleurGrille() } },
-                y: {
-                    beginAtZero: true,
-                    ticks: { stepSize: 1, color: couleurTexte() },
-                    grid: { color: couleurGrille() }
-                }
+                x: { ticks: { color: couleurTexte() }, grid: { display: false } },
+                y: { beginAtZero: true, ticks: { precision: 0, color: couleurTexte() }, grid: { color: couleurGrille() }, border: { display: false } }
             }
         }
     });
@@ -294,7 +214,7 @@ function updateAttendancePieChart(data) {
             labels: ['Présents', 'Absents', 'Retards'],
             datasets: [{
                 data: [totalPresents, totalAbsents, totalRetard],
-                backgroundColor: ['#4361ee','#dc2626','#f59e0b'],
+                backgroundColor: ['#3d6dff','#dc2626','#f59e0b'],
                 borderWidth: 0
             }]
         },
@@ -339,7 +259,10 @@ function refreshDashboard() {
 
 // Couleurs d'axes et de légendes dépendant du thème clair/sombre
 function couleurTexte() {
-    return document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#94a1bb' : '#6b7689';
+    return document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#9a9fab' : '#6b7180';
+}
+function couleurPrincipale() {
+    return document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#edf0f7' : '#1c1c1c';
 }
 function couleurGrille() {
     return document.documentElement.getAttribute('data-bs-theme') === 'dark'

@@ -2,16 +2,31 @@
    Divix — Feuille de style principale
    Thème d'administration : clair / sombre, sidebar rétractable,
    cartes statistiques, tableaux denses et composants réutilisables.
+
+   Charte graphique Divix : bleu électrique #3d6dff, bleu profond #355fde,
+   noir graphite #1c1c1c, gris brume #edf0f7 ; police Outfit.
    ===================================================================== */
+
+/* Outfit, police officielle de Divix (SIL Open Font License, voir
+   fonts/OFL-Outfit.txt). Servie localement : l'application de bureau
+   fonctionne aussi sans accès à Google Fonts. */
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/Outfit.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 /* ---------------------------------------------------------------
    1. Jetons de design (design tokens)
    --------------------------------------------------------------- */
 :root {
-  /* Palette de marque */
-  --bw-primary: #4361ee;
-  --bw-primary-dark: #3448c5;
-  --bw-primary-soft: rgba(67, 97, 238, 0.12);
+  /* Palette de marque (charte Divix) */
+  --bw-primary: #3d6dff;          /* bleu électrique */
+  --bw-primary-dark: #355fde;     /* bleu profond */
+  --bw-primary-soft: rgba(61, 109, 255, 0.12);
+  --bw-graphite: #1c1c1c;         /* noir graphite */
+  --bw-brume: #edf0f7;            /* gris brume */
   --bw-success: #16a34a;
   --bw-success-soft: rgba(22, 163, 74, 0.12);
   --bw-danger: #dc2626;
@@ -22,18 +37,27 @@
   --bw-info-soft: rgba(14, 165, 233, 0.12);
 
   /* Surfaces */
-  --bw-bg: #f4f6fb;
+  --bw-bg: var(--bw-brume);
   --bw-surface: #ffffff;
-  --bw-surface-2: #f8fafc;
-  --bw-border: #e5e9f2;
-  --bw-text: #1f2637;
-  --bw-text-muted: #6b7689;
+  --bw-surface-2: #f6f7fb;
+  --bw-border: #dfe3ee;
+  --bw-text: var(--bw-graphite);
+  --bw-text-muted: #6b7180;
 
-  /* Sidebar */
-  --bw-sidebar-bg: #16204a;
-  --bw-sidebar-bg-2: #1b2c63;
-  --bw-sidebar-text: #c3cbe4;
+  /* Sidebar : noir graphite, comme la déclinaison sombre du logo */
+  --bw-sidebar-bg: #1c1c1c;
+  --bw-sidebar-bg-2: #232323;
+  --bw-sidebar-text: rgba(255, 255, 255, 0.72);
   --bw-sidebar-text-active: #ffffff;
+
+  /* Bootstrap aligné sur la charte (liens, text-primary, bg-primary…) */
+  --bs-primary: #3d6dff;
+  --bs-primary-rgb: 61, 109, 255;
+  --bs-link-color: #3d6dff;
+  --bs-link-color-rgb: 61, 109, 255;
+  --bs-link-hover-color: #355fde;
+  --bs-link-hover-color-rgb: 53, 95, 222;
+  --bs-body-font-family: "Outfit", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 
   /* Métriques de mise en page */
   --bw-sidebar-width: 264px;
@@ -60,14 +84,14 @@
 }
 
 [data-bs-theme="dark"] {
-  --bw-bg: #0f1523;
-  --bw-surface: #172033;
-  --bw-surface-2: #1d283e;
-  --bw-border: #27334d;
-  --bw-text: #e6ebf5;
-  --bw-text-muted: #94a1bb;
-  --bw-sidebar-bg: #101728;
-  --bw-sidebar-bg-2: #16203a;
+  --bw-bg: #121212;
+  --bw-surface: #1c1c1c;
+  --bw-surface-2: #232323;
+  --bw-border: #2e2e2e;
+  --bw-text: #edf0f7;
+  --bw-text-muted: #9a9fab;
+  --bw-sidebar-bg: #161616;
+  --bw-sidebar-bg-2: #1c1c1c;
   --bw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --bw-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
   --bw-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -88,7 +112,7 @@
 *::-webkit-scrollbar-track { background: transparent; }
 
 body {
-  font-family: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Outfit", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   background-color: var(--bw-bg);
   color: var(--bw-text);
   font-size: 0.925rem;
@@ -97,7 +121,7 @@ body {
 
 a { text-decoration: none; }
 
-h1, h2, h3, h4, h5, h6 { font-weight: 650; letter-spacing: -0.01em; }
+h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.01em; }
 
 .primary-color { color: var(--bw-primary) !important; }
 
@@ -132,7 +156,7 @@ button:focus-visible {
   gap: 14px;
   color: var(--bw-primary);
 }
-.loader-mark i { font-size: 2.5rem; animation: bw-pulse 1.4s ease-in-out infinite; }
+.loader-mark img { width: 72px; height: auto; animation: bw-pulse 1.4s ease-in-out infinite; }
 .loader-mark span { color: var(--bw-text-muted); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
 @keyframes bw-pulse {
@@ -190,17 +214,16 @@ button:focus-visible {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
-.sidebar-header i {
-  font-size: 1.35rem;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+.sidebar-logo {
   width: 38px;
   height: 38px;
   border-radius: 11px;
+  background: var(--bw-primary);
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
+.sidebar-logo img { width: 24px; height: auto; }
 .sidebar-brand { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .sidebar-brand strong { color: #fff; font-size: 1.02rem; letter-spacing: -0.01em; }
 .sidebar-brand small { font-size: 0.7rem; color: rgba(255, 255, 255, 0.55); text-transform: uppercase; letter-spacing: 0.09em; }
@@ -258,7 +281,7 @@ button:focus-visible {
 .sidebar-menu li.active > form > .sidebar-btn {
   background: var(--bw-primary);
   color: var(--bw-sidebar-text-active);
-  box-shadow: 0 6px 16px rgba(67, 97, 238, 0.35);
+  box-shadow: 0 6px 16px rgba(61, 109, 255, 0.35);
 }
 .sidebar-menu li.active > .sidebar-link i,
 .sidebar-menu li.active > form > .sidebar-btn i { color: #fff; }
@@ -624,7 +647,7 @@ button:focus-visible {
 .btn-primary {
   background-color: var(--bw-primary);
   border-color: var(--bw-primary);
-  box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25);
+  box-shadow: 0 4px 12px rgba(61, 109, 255, 0.25);
 }
 .btn-primary:hover,
 .btn-primary:focus {
@@ -748,25 +771,24 @@ button:focus-visible {
   flex-direction: column;
   justify-content: space-between;
   color: #fff;
-  background: linear-gradient(145deg, #16204a 0%, #2c3e94 55%, #4361ee 100%);
+  background: linear-gradient(160deg, #3d6dff 0%, #355fde 100%);
 }
-.login-aside::after {
-  content: "\f577";
-  font-family: "Font Awesome 6 Free";
-  font-weight: 900;
+/* Motif graphique de la charte : le symbole Divix répété en filigrane */
+.login-aside::before {
+  content: "";
   position: absolute;
-  right: -60px;
-  bottom: -70px;
-  font-size: 22rem;
+  inset: -20px;
+  background-image: url("images/divix-symbole-blanc.svg");
+  background-size: 120px auto;
+  background-repeat: repeat;
   opacity: 0.07;
-  line-height: 1;
+  pointer-events: none;
 }
+.login-aside > * { position: relative; }
 .login-aside-brand { display: flex; align-items: center; gap: 12px; font-size: 1.15rem; font-weight: 650; }
-.login-aside-brand i {
-  width: 42px; height: 42px; border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  display: grid; place-items: center;
-}
+.login-aside-brand img { width: 52px; height: auto; }
+.login-aside-brand span { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; }
+.login-logo-mobile { width: 64px; height: auto; }
 .login-aside h1 { font-size: 2.3rem; line-height: 1.2; margin-bottom: 14px; }
 .login-aside p { color: rgba(255, 255, 255, 0.78); max-width: 46ch; }
 .login-features { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 12px; }
@@ -960,4 +982,342 @@ button:focus-visible {
   .main-content { margin-left: 0 !important; }
   .card { box-shadow: none !important; border-color: #ddd !important; }
   body { background: #fff !important; }
+}
+
+/* =====================================================================
+   15. Modèle d'interface « Backoffice » aux couleurs de la charte Divix
+   Barre latérale claire et flottante, élément actif en pilule graphite,
+   barre supérieure avec recherche, cartes blanches très arrondies.
+   Placée en fin de fichier : elle prend le pas sur les règles ci-dessus.
+   ===================================================================== */
+:root {
+  --bw-flottant: 12px;              /* marge autour de la barre latérale */
+  --bw-radius-carte: 22px;
+  --bw-ombre-carte: 0 1px 2px rgba(28, 28, 28, 0.04), 0 8px 24px rgba(28, 28, 28, 0.05);
+  --bw-pilule: var(--bw-graphite);  /* élément de menu actif */
+}
+[data-bs-theme="dark"] {
+  --bw-ombre-carte: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --bw-pilule: var(--bw-primary);
+}
+
+/* --- Barre latérale --- */
+.sidebar {
+  top: var(--bw-flottant);
+  left: var(--bw-flottant);
+  height: calc(100vh - 2 * var(--bw-flottant));
+  border-radius: var(--bw-radius-carte);
+  background: var(--bw-surface);
+  color: var(--bw-text);
+  border: 1px solid var(--bw-border);
+  box-shadow: var(--bw-ombre-carte);
+  overflow: hidden;
+}
+.main-content { margin-left: calc(var(--bw-sidebar-width) + var(--bw-flottant)); }
+.main-content.expanded,
+.main-content.sidebar-expanded { margin-left: calc(var(--bw-sidebar-collapsed) + var(--bw-flottant)); }
+
+.sidebar-header { border-bottom: 0; padding: 0 14px 0 16px; height: 76px; }
+.sidebar-logo { border-radius: 12px; width: 40px; height: 40px; box-shadow: 0 6px 14px rgba(61, 109, 255, 0.3); }
+.sidebar-brand { flex: 1; }
+.sidebar-brand strong { color: var(--bw-text); font-size: 1.05rem; }
+.sidebar-brand small { color: var(--bw-text-muted); letter-spacing: 0.06em; }
+.sidebar-collapse {
+  border: 0;
+  background: transparent;
+  color: var(--bw-text-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sidebar-collapse:hover { background: var(--bw-surface-2); color: var(--bw-text); }
+.sidebar.collapsed .sidebar-collapse { display: none; }
+
+/* Pas d'intitulés de groupe dans le modèle : un simple espacement. */
+.sidebar-section { font-size: 0; padding: 0; height: 10px; }
+.sidebar-menu { padding: 4px 12px 16px; }
+.sidebar-link,
+.sidebar-btn { color: var(--bw-text); padding: 11px 14px; border-radius: 12px; font-weight: 450; }
+.sidebar-link i,
+.sidebar-btn i { color: var(--bw-text-muted); }
+.sidebar-link:hover,
+.sidebar-btn:hover { background: var(--bw-surface-2); color: var(--bw-text); }
+.sidebar-menu li.active > .sidebar-link,
+.sidebar-menu li.active > form > .sidebar-btn {
+  background: var(--bw-pilule);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 18px rgba(28, 28, 28, 0.18);
+}
+/* Icône de l'élément actif dans le bleu de la marque, comme l'orange du modèle */
+.sidebar-menu li.active > .sidebar-link i,
+.sidebar-menu li.active > form > .sidebar-btn i { color: #7e9cff; }
+[data-bs-theme="dark"] .sidebar-menu li.active > .sidebar-link i { color: #fff; }
+
+.sidebar-footer { border-top: 1px solid var(--bw-border); padding: 10px 12px 14px; }
+.sidebar-logout {
+  justify-content: flex-start;
+  border: 0;
+  color: var(--bw-text);
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+}
+.sidebar-logout:hover { background: var(--bw-surface-2); color: var(--bw-text); }
+.sidebar.collapsed .sidebar-logout { justify-content: center; }
+
+/* --- Barre supérieure --- */
+.topbar {
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: 0;
+  height: 76px;
+  padding: 0 26px;
+}
+.topbar-toggle { display: none; }
+/* Menu replié : le bouton de la barre supérieure sert à le déplier. */
+.main-content.expanded .topbar-toggle { display: grid; }
+.topbar-search {
+  position: relative;
+  flex: 0 1 520px;
+}
+.topbar-search i {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bw-text-muted);
+  font-size: 0.85rem;
+}
+.topbar-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 42px;
+  border-radius: 14px;
+  border: 1px solid var(--bw-border);
+  background: var(--bw-surface);
+  color: var(--bw-text);
+  font: inherit;
+  font-size: 0.9rem;
+  box-shadow: var(--bw-ombre-carte);
+}
+.topbar-search input::placeholder { color: var(--bw-text-muted); }
+.topbar-search input:focus { outline: none; border-color: var(--bw-primary); box-shadow: 0 0 0 4px var(--bw-primary-soft); }
+.topbar-actions { margin-left: auto; gap: 10px; }
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: var(--bw-ombre-carte);
+}
+.user-chip {
+  background: var(--bw-surface);
+  padding: 5px 14px 5px 5px;
+  min-height: 48px;
+  box-shadow: var(--bw-ombre-carte);
+}
+.user-initiales {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--bw-primary), var(--bw-primary-dark));
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* --- Cartes et en-têtes de page communs --- */
+.card {
+  border-radius: var(--bw-radius-carte);
+  border-color: transparent;
+  box-shadow: var(--bw-ombre-carte);
+}
+.btn { border-radius: 12px; }
+.btn-primary { box-shadow: 0 8px 18px rgba(61, 109, 255, 0.28); }
+
+/* --- Tableau de bord --- */
+.dash { max-width: 1480px; }
+.dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 4px 0 22px;
+}
+.dash-header h1 { font-size: 2.1rem; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px; }
+.dash-header p { color: var(--bw-text-muted); margin: 0; }
+.dash-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.dash-actions .btn { padding: 0.6rem 1.1rem; font-size: 0.92rem; }
+.btn-outline-secondary { border-color: var(--bw-border); color: var(--bw-text); background: var(--bw-surface); }
+.btn-outline-secondary:hover { background: var(--bw-surface-2); border-color: var(--bw-border); color: var(--bw-text); }
+
+/* Carte mise en avant : dégradé de la marque et motif du symbole */
+.dash-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--bw-radius-carte);
+  padding: 22px 22px 20px;
+  color: #fff;
+  background: linear-gradient(150deg, #5b84ff 0%, #3d6dff 45%, #355fde 100%);
+  box-shadow: 0 14px 30px rgba(61, 109, 255, 0.3);
+  display: flex;
+  flex-direction: column;
+  min-height: 250px;
+}
+.dash-hero::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  bottom: -60px;
+  width: 260px;
+  height: 160px;
+  background: url("images/divix-symbole-blanc.svg") no-repeat center / contain;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.dash-hero > * { position: relative; z-index: 1; }
+.dash-hero-titre { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.95rem; }
+.dash-hero-icone {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: grid; place-items: center; font-size: 0.8rem;
+}
+.dash-hero-valeur { font-size: 3.6rem; font-weight: 600; line-height: 1; margin: 22px 0 8px; letter-spacing: -0.03em; }
+.dash-hero-legende { font-size: 0.88rem; color: rgba(255, 255, 255, 0.85); }
+.dash-hero-barre { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); margin: 14px 0 18px; overflow: hidden; }
+.dash-hero-barre > div { height: 100%; border-radius: inherit; background: #fff; transition: width 0.6s ease; }
+.dash-hero-actions { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.dash-hero-actions .btn { padding: 0.55rem 1rem; font-weight: 600; }
+.dash-hero-actions .btn-light { color: var(--bw-graphite); border: 0; }
+.btn-hero-ghost { color: #fff; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35); }
+.btn-hero-ghost:hover { color: #fff; background: rgba(255, 255, 255, 0.26); }
+
+/* Indicateurs */
+.dash-kpi {
+  background: var(--bw-surface);
+  border-radius: var(--bw-radius-carte);
+  box-shadow: var(--bw-ombre-carte);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 117px;
+}
+.dash-kpi-titre { display: flex; justify-content: space-between; align-items: center; color: var(--bw-text-muted); font-size: 0.88rem; font-weight: 500; }
+.dash-kpi-icone {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--bw-border);
+  display: grid; place-items: center;
+  color: var(--bw-text); font-size: 0.8rem;
+}
+.dash-kpi-icone.accent { background: var(--bw-primary-soft); border-color: transparent; color: var(--bw-primary); }
+.dash-kpi-valeur { font-size: 2rem; font-weight: 600; line-height: 1; margin: 12px 0 6px; letter-spacing: -0.02em; }
+.dash-kpi-legende { color: var(--bw-text-muted); font-size: 0.8rem; }
+
+/* Cartes génériques du tableau de bord */
+.dash-carte {
+  background: var(--bw-surface);
+  border-radius: var(--bw-radius-carte);
+  box-shadow: var(--bw-ombre-carte);
+  padding: 20px 22px;
+}
+.dash-carte-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.dash-carte-entete h2 { font-size: 1.08rem; font-weight: 600; margin: 0; }
+.dash-carte-entete small { color: var(--bw-text-muted); font-size: 0.82rem; }
+.dash-lien { color: var(--bw-primary); font-weight: 600; font-size: 0.88rem; }
+
+/* À traiter */
+.dash-taches { display: grid; gap: 10px; }
+.dash-tache {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bw-surface-2);
+  color: var(--bw-text);
+  transition: background-color 0.15s ease;
+}
+.dash-tache:hover { background: var(--bw-primary-soft); color: var(--bw-text); }
+.dash-tache strong { display: block; font-weight: 600; font-size: 0.92rem; }
+.dash-tache em { font-style: normal; color: var(--bw-primary); font-weight: 600; font-size: 0.84rem; }
+.dash-tache .point { width: 9px; height: 9px; border-radius: 50%; background: var(--bw-primary); margin-top: 6px; flex-shrink: 0; }
+.dash-tache .point.danger { background: var(--bw-danger); }
+.dash-tache .point.neutre { background: var(--bw-text-muted); }
+
+/* Répartition (indicateurs du mois) */
+.dash-repartition + .dash-repartition { margin-top: 14px; }
+.dash-repartition-libelle { font-size: 0.84rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 6px; }
+.dash-repartition-ligne { display: flex; align-items: center; gap: 14px; }
+.dash-repartition-ligne strong { min-width: 44px; text-align: right; font-weight: 600; }
+.dash-jauge { flex: 1; height: 7px; border-radius: 999px; background: var(--bw-surface-2); overflow: hidden; }
+.dash-jauge > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #355fde, #3d6dff); transition: width 0.6s ease; }
+.dash-jauge.clair > div { background: #a9bdff; }
+
+/* Tableau d'activité */
+.dash-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; }
+.dash-table thead th {
+  background: var(--bw-surface-2);
+  color: var(--bw-text-muted);
+  font-weight: 500;
+  font-size: 0.82rem;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bw-border);
+}
+.dash-table thead th:first-child { border-top-left-radius: 14px; }
+.dash-table thead th:last-child { border-top-right-radius: 14px; }
+.dash-table td { padding: 13px 14px; border-bottom: 1px solid var(--bw-border); vertical-align: middle; }
+.dash-table tbody tr:last-child td { border-bottom: 0; }
+.dash-personne { display: flex; align-items: center; gap: 12px; }
+.dash-personne strong { font-weight: 600; }
+.dash-initiales {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--bw-surface-2);
+  border: 1px solid var(--bw-border);
+  display: grid; place-items: center;
+  font-size: 0.74rem; font-weight: 600; flex-shrink: 0;
+}
+.dash-puce {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bw-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dash-date { color: var(--bw-text-muted); font-size: 0.84rem; line-height: 1.35; }
+.dash-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.dash-statut::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dash-statut.arrivee { background: var(--bw-primary-soft); color: var(--bw-primary); }
+.dash-statut.depart { background: var(--bw-surface-2); color: var(--bw-text); }
+
+/* --- Petits écrans --- */
+@media (max-width: 991.98px) {
+  .sidebar { top: 0; left: 0; height: 100vh; border-radius: 0 var(--bw-radius-carte) var(--bw-radius-carte) 0; }
+  .main-content,
+  .main-content.expanded,
+  .main-content.sidebar-expanded { margin-left: 0; }
+  .topbar-toggle { display: grid; }
+  .topbar { padding: 0 16px; }
+  .topbar-search { flex: 1 1 auto; }
+  .dash-header h1 { font-size: 1.6rem; }
+}
+@media (max-width: 575.98px) {
+  .topbar-search { display: none; }
+  .dash-hero-valeur { font-size: 2.8rem; }
 }

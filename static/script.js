@@ -13,6 +13,7 @@
     const toggle = document.getElementById("sidebar-toggle");
     const backdrop = document.getElementById("sidebar-backdrop");
     const main = document.getElementById("main-content");
+    const reduire = document.getElementById("sidebar-collapse");
     if (!sidebar || !toggle) return;
 
     const MOBILE = "(max-width: 991.98px)";
@@ -32,6 +33,16 @@
       }
     } catch (e) {}
 
+    function replier() {
+      const replie = sidebar.classList.toggle("collapsed");
+      if (main) main.classList.toggle("expanded", replie);
+      try {
+        localStorage.setItem("bw-sidebar", replie ? "collapsed" : "expanded");
+      } catch (e) {}
+    }
+
+    // Bouton de la barre supérieure : ouvre le menu sur mobile, le replie
+    // sur ordinateur. Celui de l'en-tête du menu le replie toujours.
     toggle.addEventListener("click", function () {
       if (estMobile()) {
         const ouvert = sidebar.classList.toggle("open");
@@ -39,12 +50,14 @@
         document.body.style.overflow = ouvert ? "hidden" : "";
         return;
       }
-      const replie = sidebar.classList.toggle("collapsed");
-      if (main) main.classList.toggle("expanded", replie);
-      try {
-        localStorage.setItem("bw-sidebar", replie ? "collapsed" : "expanded");
-      } catch (e) {}
+      replier();
     });
+    if (reduire) {
+      reduire.addEventListener("click", function () {
+        if (estMobile()) fermerMobile();
+        else replier();
+      });
+    }
 
     if (backdrop) backdrop.addEventListener("click", fermerMobile);
 
@@ -177,6 +190,14 @@
       if (cible) champs.push([input, cible]);
     });
 
+    // Recherche lancée depuis la barre supérieure (?q=…) : appliquée au
+    // champ de recherche de la page.
+    const demande = new URLSearchParams(window.location.search).get("q");
+    if (demande && champEmploye) {
+      champEmploye.value = demande;
+      setTimeout(() => champEmploye.dispatchEvent(new Event("input")), 0);
+    }
+
     champs.forEach(function ([input, tableau]) {
       input.addEventListener("input", function () {
         const q = input.value.trim().toLowerCase();
@@ -263,6 +284,16 @@
     });
   }
 
+  /* ---------------- Date du jour en toutes lettres ---------------- */
+  function initDateLongue() {
+    const texte = new Date().toLocaleDateString("fr-FR", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric",
+    });
+    document.querySelectorAll("[data-date-longue]").forEach(function (el) {
+      el.textContent = texte.charAt(0).toUpperCase() + texte.slice(1);
+    });
+  }
+
   /* ---------------- Démarrage ---------------- */
   document.addEventListener("DOMContentLoaded", function () {
     initLoader();
@@ -270,6 +301,7 @@
     initTheme();
     initToasts();
     initClock();
+    initDateLongue();
     initRechercheTableau();
     initModaleEmploye();
     initModaleEnrolement();
