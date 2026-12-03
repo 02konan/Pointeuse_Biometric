@@ -12,6 +12,7 @@ from datetime import datetime
 from functools import wraps
 from programme.eduflowApi import api_programme
 from programme.emploi_du_temps import EmploiDuTempsService, ErreurImport, MODELE_CSV
+from programme.transfert_utilisateurs import TransfertUtilisateurs, ErreurTransfert
 import os
 from App.factory import ApplicationFactory
 
@@ -674,7 +675,7 @@ class WebController:
 
     @staticmethod
     @login_required
-    def intf_appareils():
+    def intf_appareils(rapport_transfert=None):
         idsection= read_idsection()
         data= read_data_pointeuse()
         table_pointeuse=[]
@@ -689,7 +690,45 @@ class WebController:
                 'Type':donne[5]
             }
             table_pointeuse.append(info_pointeuse)
-        return render_template('materiel.html', active_page='appareils',resultats=table_pointeuse,sections=idsection)
+        try:
+            pointeuses_transfert = TransfertUtilisateurs().pointeuses()
+        except ErreurTransfert:
+            pointeuses_transfert = []
+        return render_template('materiel.html', active_page='appareils',resultats=table_pointeuse,sections=idsection,
+                               pointeuses_transfert=pointeuses_transfert, rapport_transfert=rapport_transfert)
+
+    @staticmethod
+    @login_required
+    def transfert_utilisateurs():
+        """Copie les utilisateurs (identifiants, cartes, empreintes en option)
+        d'une pointeuse vers les autres. Réservé au superadmin."""
+        if (session.get('role') or '').lower() != 'superadmin':
+            flash("Accès refusé : vous n'avez pas les droits nécessaires.", "danger")
+            return redirect(url_for('index'))
+
+        service = TransfertUtilisateurs()
+        try:
+            # Seules les adresses déclarées dans la table pointeuse sont
+            # acceptées : le formulaire ne peut pas viser une autre machine.
+            connues = {ip: nom for _, nom, ip, _ in service.pointeuses()}
+            source = request.form.get('source', '')
+            cibles = [(connues[ip], ip) for ip in request.form.getlist('cibles') if ip in connues and ip != source]
+            if source not in connues:
+                raise ErreurTransfert("Choisissez la pointeuse source.")
+            if not cibles:
+                raise ErreurTransfert("Choisissez au moins une pointeuse cible.")
+            lus, bilans = service.transferer(source, cibles, request.form.get('empreintes') == 'on')
+        except ErreurTransfert as erreur:
+            flash(f"Transfert impossible : {erreur}", "danger")
+            return redirect(url_for('intf_appareils'))
+
+        en_erreur = sum(1 for b in bilans if b.erreurs)
+        flash(
+            f"Transfert terminé : {lus} utilisateur(s) lu(s) sur {connues[source]}, "
+            f"{len(bilans)} pointeuse(s) traitée(s)" + (f", {en_erreur} avec des erreurs." if en_erreur else "."),
+            "warning" if en_erreur else "success",
+        )
+        return WebController.intf_appareils({'source': connues[source], 'lus': lus, 'bilans': bilans})
 
     @staticmethod
     def enregistrement_appareils():
@@ -883,6 +922,7 @@ class WebController:
         ("/rapports", "intf_rapports", None),
         ("/appareils", "intf_appareils", None),
         ("/add-device", "enregistrement_appareils", ("POST",)),
+        ("/pointeuses/transfert", "transfert_utilisateurs", ("POST",)),
         ("/parametres", "intf_Parametres", None),
         ("/enrolement", "Programme_Enrollement", ("POST",)),
         ("/utilisateurs", "lister_utilisateurs", None),
@@ -925,6 +965,7 @@ liste_rapports = WebController.liste_rapports
 intf_rapports = WebController.intf_rapports
 intf_appareils = WebController.intf_appareils
 enregistrement_appareils = WebController.enregistrement_appareils
+transfert_utilisateurs = WebController.transfert_utilisateurs
 intf_Parametres = WebController.intf_Parametres
 Programme_Enrollement = WebController.Programme_Enrollement
 lister_utilisateurs = WebController.lister_utilisateurs

@@ -10,11 +10,55 @@
     </div>
     <div class="page-header-actions">
       <span class="badge text-bg-light border">{{ en_ligne }}/{{ resultats|length }} en ligne</span>
+      {% if (session['role'] or '')|lower == 'superadmin' and pointeuses_transfert|length > 1 %}
+      <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#transfertModal">
+        <i class="fas fa-right-left me-2"></i>Transférer les utilisateurs
+      </button>
+      {% endif %}
       <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDeviceModal">
         <i class="fas fa-plus me-2"></i>Ajouter un appareil
       </button>
     </div>
   </div>
+
+  {% if rapport_transfert %}
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+        <div>
+          <h2 class="h6 mb-1">Transfert depuis {{ rapport_transfert.source }}</h2>
+          <small class="text-muted">{{ rapport_transfert.lus }} utilisateur(s) lu(s) sur la pointeuse source</small>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0" data-no-pagination="true">
+          <thead>
+            <tr><th>Pointeuse</th><th>Créés</th><th>Mis à jour</th><th>Inchangés</th><th>Empreintes</th><th>Erreurs</th></tr>
+          </thead>
+          <tbody>
+            {% for b in rapport_transfert.bilans %}
+            <tr>
+              <td><strong>{{ b.nom }}</strong><br><small class="text-muted">{{ b.ip }}</small></td>
+              <td>{{ b.crees }}</td>
+              <td>{{ b.mis_a_jour }}</td>
+              <td>{{ b.inchanges }}</td>
+              <td>{{ b.empreintes }}</td>
+              <td>
+                {% if b.erreurs %}
+                <details>
+                  <summary class="text-danger fw-semibold">{{ b.erreurs|length }} erreur(s)</summary>
+                  <ul class="small mb-0 mt-1">{% for e in b.erreurs[:30] %}<li>{{ e }}</li>{% endfor %}</ul>
+                </details>
+                {% else %}<span class="text-success fw-semibold">Aucune</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <div class="card mb-3 filter-bar">
     <div class="card-body">
@@ -95,6 +139,58 @@
     </div>
   </div>
 </div>
+
+{% if pointeuses_transfert|length > 1 %}
+<!-- Modale de transfert des utilisateurs -->
+<div class="modal fade" id="transfertModal" tabindex="-1" aria-labelledby="transfertModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="transfertModalLabel">Transférer les utilisateurs</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <form action="{{ url_for('transfert_utilisateurs') }}" method="POST" id="form-transfert">
+        <div class="modal-body">
+          <p class="small text-muted">
+            Les identifiants, noms, cartes et droits des utilisateurs de la pointeuse source
+            sont copiés sur les pointeuses cibles. Un utilisateur déjà présent (même identifiant)
+            est mis à jour ; aucun utilisateur n'est supprimé.
+          </p>
+          <div class="mb-3">
+            <label for="transfert-source" class="form-label">Pointeuse source</label>
+            <select class="form-select" id="transfert-source" name="source" required>
+              {% for id_p, nom, ip, etat in pointeuses_transfert %}
+              <option value="{{ ip }}">{{ nom }} — {{ ip }}{% if etat != 'En ligne' %} (hors ligne){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <span class="form-label d-block">Pointeuses cibles</span>
+            {% for id_p, nom, ip, etat in pointeuses_transfert %}
+            <div class="form-check">
+              <input class="form-check-input cible-transfert" type="checkbox" name="cibles" value="{{ ip }}" id="cible-{{ id_p }}" checked />
+              <label class="form-check-label" for="cible-{{ id_p }}">
+                {{ nom }} <small class="text-muted">{{ ip }}{% if etat != 'En ligne' %} · hors ligne{% endif %}</small>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="transfert-empreintes" name="empreintes" />
+            <label class="form-check-label" for="transfert-empreintes">Copier aussi les empreintes digitales</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="bouton-transfert">
+            <i class="fas fa-right-left me-2"></i>Transférer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <!-- Modale d'ajout d'un appareil -->
 <div class="modal fade" id="addDeviceModal" tabindex="-1" aria-labelledby="addDeviceModalLabel" aria-hidden="true">
@@ -179,6 +275,27 @@
         if (ok) visibles++;
       });
       if (vide) vide.classList.toggle("d-none", visibles > 0 || cartes.length === 0);
+    }
+
+    // Transfert : la source ne peut pas être cible ; bouton bloqué pendant
+    // l'opération, qui peut durer une minute avec beaucoup d'utilisateurs.
+    var source = document.getElementById("transfert-source");
+    if (source) {
+      var cibles = document.querySelectorAll(".cible-transfert");
+      var majCibles = function () {
+        cibles.forEach(function (c) {
+          var estSource = c.value === source.value;
+          c.disabled = estSource;
+          if (estSource) c.checked = false;
+        });
+      };
+      source.addEventListener("change", majCibles);
+      majCibles();
+      document.getElementById("form-transfert").addEventListener("submit", function () {
+        var bouton = document.getElementById("bouton-transfert");
+        bouton.disabled = true;
+        bouton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Transfert en cours…';
+      });
     }
 
     recherche.addEventListener("input", filtrer);
