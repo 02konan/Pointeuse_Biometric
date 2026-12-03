@@ -227,8 +227,8 @@ function updateAttendanceLineChart(data) {
                 {
                     label: 'Présents',
                     data: chartjs_Presents,
-                    borderColor: '#4361ee',
-                    backgroundColor: 'rgba(67, 97, 238, 0.12)',
+                    borderColor: '#3d6dff',
+                    backgroundColor: 'rgba(61, 109, 255, 0.12)',
                     tension: 0.4,
                     fill: true
                 },
@@ -294,7 +294,7 @@ function updateAttendancePieChart(data) {
             labels: ['Présents', 'Absents', 'Retards'],
             datasets: [{
                 data: [totalPresents, totalAbsents, totalRetard],
-                backgroundColor: ['#4361ee','#dc2626','#f59e0b'],
+                backgroundColor: ['#3d6dff','#dc2626','#f59e0b'],
                 borderWidth: 0
             }]
         },

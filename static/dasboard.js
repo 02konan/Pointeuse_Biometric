@@ -11,7 +11,7 @@
   let dernieresDonnees = null;
 
   const PALETTE = {
-    primary: "#4361ee",
+    primary: "#3d6dff",
     danger: "#dc2626",
     warning: "#f59e0b",
   };

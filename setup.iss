@@ -10,7 +10,7 @@
 
 #define AppName      "Divix Biometric"
 #define AppVersion   "1.0.0"
-#define AppPublisher "IFSM"
+#define AppPublisher "Divix"
 #define AppExeName   "Divix.exe"
 #define BuildDir     "dist\Divix"
 #define Images       "installer\images"
