@@ -77,7 +77,7 @@
                 <td class="text-{{ 'success'if activite.status=='Arrivée enregistrée' else 'danger' }}">{{ activite.status }}</td>
                 <td class="text-primary">{{ activite.section }}</td>
                 <td>
-                    <a href="/employe/{{ activite.employe_id }}" class="btn btn-sm btn-info text-white">Voire<span><i class="fa fa-arrow-right-short"></i></span></a>
+                    <a href="/employe/{{ activite.employe_id }}" class="btn btn-sm btn-outline-primary text-white">Voir<span><i class="fa fa-arrow-right-short"></i></span></a>
                 </td>
             </tr>
             {% endfor %}

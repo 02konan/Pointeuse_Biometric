@@ -345,7 +345,7 @@ class WebController:
         id_employee=read_matricule()
         table = []
         table_info=[]
-        for info_user in id_employee:
+        for info_user in id_employee:   
             lecture_info={
                 'Code':info_user[0],
                 'Nom':info_user[1]
