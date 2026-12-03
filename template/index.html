@@ -39,17 +39,16 @@
             <i class="fas fa-bars"></i>
           </button>
 
-          <div class="topbar-title">
-            <strong>{{ titre_page[0] }}</strong>
-            <small class="d-none d-md-block">{{ titre_page[1] }}</small>
-          </div>
+          {# Recherche globale : ouvre l'annuaire des employés, filtré. #}
+          {% if role != 'professeur' %}
+          <form class="topbar-search" action="{{ url_for('intf_employee') }}" method="get" role="search">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="search" name="q" placeholder="Rechercher un employé : nom, matricule, section…"
+                   aria-label="Rechercher un employé" value="{{ request.args.get('q', '') }}" />
+          </form>
+          {% endif %}
 
           <div class="topbar-actions">
-            <div class="topbar-clock">
-              <i class="fas fa-calendar-day"></i>
-              <span id="topbar-date"></span>
-            </div>
-
             <button class="icon-btn" id="theme-toggle" type="button" aria-label="Basculer le thème clair/sombre" title="Thème clair / sombre">
               <i class="fas fa-moon"></i>
             </button>
@@ -57,9 +56,7 @@
             <div class="dropdown">
               <button class="user-chip dropdown-toggle" type="button" id="dropdownMenuButton"
                       data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="avatar avatar-sm">
-                  <img src="{{ url_for('static', filename='images/icons8-test-account-96.png') }}" alt="" />
-                </span>
+                <span class="user-initiales" aria-hidden="true">{{ (session['username'] or '?')[:2]|upper }}</span>
                 <span class="user-chip-name">
                   <strong>{{ session['username'] }}</strong>
                   <small>{{ session['role'] }}</small>

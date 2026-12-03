@@ -1,44 +1,43 @@
 {% import "macros.html" as ui %}
-<div id="dashboard-content" class="content-section">
-  <div class="page-header">
-    <div>
-      <h1><span class="page-header-icon"><i class="fas fa-gauge-high"></i></span> Bonjour {{ session['username'] }}</h1>
-      <p>Activité de pointage de votre section, mise à jour automatiquement.</p>
+{% set p = '' %}
+{% set en_ligne = (pointeuses or []) | selectattr('etat', 'equalto', 'En ligne') | list | length %}
+<div id="dashboard-content" class="content-section dash">
+  {% call ui.salutation("activité de pointage de votre section, mise à jour automatiquement.") %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('intf_rapports') }}">
+      <i class="fas fa-file-lines me-2"></i>Rapports
+    </a>
+    <a class="btn btn-primary" href="{{ url_for('intf_presence') }}">
+      <i class="fas fa-user-check me-2"></i>Voir les présences
+    </a>
+  {% endcall %}
+
+  <div class="row g-3 mb-3">
+    <div class="col-xxl-3 col-lg-6">
+      {{ ui.hero("Présents aujourd'hui", p ~ 'presents-count', p ~ 'bar-present',
+                 "employés ayant pointé leur arrivée",
+                 url_for('intf_presence'), "Voir la liste",
+                 url_for('intf_historique'), "Historique") }}
     </div>
-    <div class="page-header-actions">
-      <a class="btn btn-outline-primary btn-sm" href="{{ url_for('intf_rapports') }}">
-        <i class="fas fa-file-pdf me-2"></i>Générer un rapport
-      </a>
+    <div class="col-xxl-4 col-lg-6">
+      <div class="row g-3 h-100">
+        <div class="col-6">{{ ui.kpi("Absents", p ~ 'absents-count', "fa-user-xmark", "non pointés aujourd'hui") }}</div>
+        <div class="col-6">{{ ui.kpi("Retards", p ~ 'retard-count', "fa-clock", "arrivés après l'heure", ton='accent') }}</div>
+        <div class="col-6">{{ ui.kpi("Employés", p ~ 'total-eleves', "fa-users", "dans l'effectif") }}</div>
+        <div class="col-6">{{ ui.kpi("Pointeuses", None, "fa-fingerprint", "en ligne sur " ~ (pointeuses or [])|length, valeur=en_ligne) }}</div>
+      </div>
+    </div>
+    <div class="col-xxl-5">
+      {{ ui.carte_graphique("Présences par jour", "7 derniers jours", p ~ 'attendanceChart') }}
     </div>
   </div>
 
-  <!-- Indicateurs du jour -->
-  <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.72rem; letter-spacing: 0.09em">Aujourd'hui</h6>
-  <div class="row g-3 mb-4">
-    {{ ui.stat("Présents", "presents-count", "bar-present", "fa-user-check", "primary") }}
-    {{ ui.stat("Absents", "absents-count", "bar-absent", "fa-user-xmark", "danger") }}
-    {{ ui.stat("Retards", "retard-count", "bar-retard", "fa-clock", "warning") }}
-    {{ ui.stat("Total employés", "total-eleves", "total-eleves-bar", "fa-users", "info") }}
-  </div>
-
-  <!-- Indicateurs du mois -->
-  <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.72rem; letter-spacing: 0.09em">Ce mois-ci</h6>
-  <div class="row g-3 mb-4">
-    {{ ui.stat("Présences", "presence-mois-count", "bar-presence-mois", "fa-user-check", "success") }}
-    {{ ui.stat("Absences", "absence-mois-count", "bar-absence-mois", "fa-user-xmark", "danger") }}
-    {{ ui.stat("Retards", "retard-mois-count", "bar-retard-mois", "fa-clock", "warning") }}
-    {{ ui.stat("Nouveaux employés", "new-employee-count", "bar-new-employee", "fa-user-plus", "info") }}
-  </div>
-
-  <!-- Graphiques -->
-  <div class="row g-3 mb-4">
-    <div class="col-lg-8">{{ ui.graphique("Tendance de présence", "attendanceChart", "320px") }}</div>
-    <div class="col-lg-4">{{ ui.graphique("Répartition des présences", "attendancePieChart", "320px") }}</div>
-  </div>
-
-  <!-- Activité et terminaux -->
   <div class="row g-3">
-    <div class="col-lg-8">{{ ui.activite("recent-activity-list") }}</div>
-    <div class="col-lg-4">{{ ui.pointeuses_panel(pointeuses) }}</div>
+    <div class="col-xl-5 d-flex flex-column gap-3">
+      {{ ui.a_traiter(pointeuses) }}
+      {{ ui.mois(p) }}
+    </div>
+    <div class="col-xl-7">
+      {{ ui.activite_tableau(p ~ 'recent-activity-list', "Pointages récents") }}
+    </div>
   </div>
 </div>

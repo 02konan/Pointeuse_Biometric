@@ -95,3 +95,139 @@
   </div>
 </div>
 {% endmacro %}
+
+{# =====================================================================
+   Tableau de bord (modèle Backoffice, couleurs de la charte Divix)
+   Les identifiants passés aux macros sont ceux que remplissent
+   dashboardAdmin.js et dasboard.js : ne pas les renommer.
+   ===================================================================== #}
+
+{# En-tête : salutation, date du jour en toutes lettres et actions #}
+{% macro salutation(sous_titre) %}
+<div class="dash-header">
+  <div>
+    <h1>Bonjour, {{ session['username'] }}</h1>
+    <p><span data-date-longue></span> · {{ sous_titre }}</p>
+  </div>
+  <div class="dash-actions">{{ caller() }}</div>
+</div>
+{% endmacro %}
+
+{# Carte mise en avant, sur le dégradé de la marque #}
+{% macro hero(libelle, id_valeur, id_barre, legende, lien1, texte1, lien2, texte2) %}
+<div class="dash-hero h-100">
+  <div class="dash-hero-titre">
+    <span>{{ libelle }}</span>
+    <span class="dash-hero-icone"><i class="fas fa-arrow-trend-up"></i></span>
+  </div>
+  <div class="dash-hero-valeur" id="{{ id_valeur }}">0</div>
+  <div class="dash-hero-legende">{{ legende }}</div>
+  <div class="dash-hero-barre"><div id="{{ id_barre }}" style="width: 0%"></div></div>
+  <div class="dash-hero-actions">
+    <a class="btn btn-light" href="{{ lien1 }}">{{ texte1 }}</a>
+    {% if lien2 %}<a class="btn btn-hero-ghost" href="{{ lien2 }}">{{ texte2 }}</a>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{# Indicateur : libellé, icône cerclée, grand chiffre et légende #}
+{% macro kpi(libelle, id_valeur, icone, legende, valeur=0, ton='') %}
+<div class="dash-kpi h-100">
+  <div class="dash-kpi-titre">
+    <span>{{ libelle }}</span>
+    <span class="dash-kpi-icone {{ ton }}"><i class="fas {{ icone }}"></i></span>
+  </div>
+  <div class="dash-kpi-valeur" {% if id_valeur %}id="{{ id_valeur }}"{% endif %}>{{ valeur }}</div>
+  <div class="dash-kpi-legende">{{ legende }}</div>
+</div>
+{% endmacro %}
+
+{# Carte de graphique avec titre, sous-titre et légende #}
+{% macro carte_graphique(titre, sous_titre, id_canvas, hauteur='230px') %}
+<div class="dash-carte h-100">
+  <div class="dash-carte-entete">
+    <div>
+      <h2>{{ titre }}</h2>
+      <small>{{ sous_titre }}</small>
+    </div>
+  </div>
+  <div style="position: relative; height: {{ hauteur }}">
+    <canvas id="{{ id_canvas }}"></canvas>
+  </div>
+</div>
+{% endmacro %}
+
+{# Points d'attention, construits à partir de l'état des pointeuses #}
+{% macro a_traiter(pointeuses) %}
+{% set hors_ligne = (pointeuses or []) | rejectattr('etat', 'equalto', 'En ligne') | list %}
+<div class="dash-carte">
+  <div class="dash-carte-entete"><h2>À traiter</h2></div>
+  <div class="dash-taches">
+    {% if hors_ligne %}
+    <a class="dash-tache" href="{{ url_for('intf_appareils') }}">
+      <span class="point danger"></span>
+      <span>
+        <strong>{{ hors_ligne|length }} pointeuse{{ 's' if hors_ligne|length > 1 else '' }} hors ligne</strong>
+        <em>{{ hors_ligne | map(attribute='Nom') | join(', ') }} · Vérifier les pointeuses →</em>
+      </span>
+    </a>
+    {% endif %}
+    <a class="dash-tache" href="{{ url_for('intf_pointage_invalie') }}">
+      <span class="point"></span>
+      <span>
+        <strong>Pointages incomplets à contrôler</strong>
+        <em>Valider les pointages invalides →</em>
+      </span>
+    </a>
+    <a class="dash-tache" href="{{ url_for('intf_rapports') }}">
+      <span class="point neutre"></span>
+      <span>
+        <strong>Fiches de présence</strong>
+        <em>Générer un rapport →</em>
+      </span>
+    </a>
+  </div>
+</div>
+{% endmacro %}
+
+{# Indicateurs du mois sous forme de barres, comme une répartition #}
+{% macro mois(p) %}
+<div class="dash-carte">
+  <div class="dash-carte-entete">
+    <h2>Ce mois-ci</h2>
+    <a class="dash-lien" href="{{ url_for('intf_historique') }}">Historique</a>
+  </div>
+  {% for libelle, id_valeur, id_barre, ton in [
+       ('Présences', p ~ 'presence-mois-count', p ~ 'bar-presence-mois', ''),
+       ('Absences', p ~ 'absence-mois-count', p ~ 'bar-absence-mois', 'clair'),
+       ('Retards', p ~ 'retard-mois-count', p ~ 'bar-retard-mois', 'clair')] %}
+  <div class="dash-repartition">
+    <div class="dash-repartition-libelle">{{ libelle }}</div>
+    <div class="dash-repartition-ligne">
+      <div class="dash-jauge {{ ton }}"><div id="{{ id_barre }}" style="width: 0%"></div></div>
+      <strong id="{{ id_valeur }}">0</strong>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# Activité récente en tableau : remplie par le JavaScript #}
+{% macro activite_tableau(id_corps, titre='Activité récente', lien=None) %}
+<div class="dash-carte h-100">
+  <div class="dash-carte-entete">
+    <h2>{{ titre }}</h2>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ lien or url_for('intf_historique') }}">Tout voir</a>
+  </div>
+  <div class="table-responsive">
+    <table class="dash-table" data-no-pagination="true">
+      <thead>
+        <tr><th>Employé</th><th>Section</th><th>Date</th><th>Statut</th></tr>
+      </thead>
+      <tbody id="{{ id_corps }}">
+        <tr><td colspan="4"><div class="empty-state"><i class="fas fa-inbox"></i>Aucune activité récente</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
