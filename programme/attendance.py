@@ -11,53 +11,52 @@ class AttendanceService:
         )
 
     def programme_attendence(self):
-        """Recalcule pointage_programe (présences confrontées à l'emploi du temps)."""
         try:
             with self._connection_factory() as conn:
                 with conn.cursor() as curseur:
                     sql_insert = """
                     INSERT INTO pointage_programe
-    (IDProgramme, IDPointage, Status, arrivee, depart, Duree_initial, Duree_finale, jour_programme, Date_Programme, section)
-    SELECT
-        pr.IDProgramme,
-        ptg.IDPointage,
-        CASE
-        WHEN TIMEDIFF(ptg.depart, ptg.arrivee) >= pr.duree_cours
-            THEN 'Présent'
-        ELSE 'Absent'
-        END AS Status,
-        ptg.arrivee,
-        ptg.depart,
-        pr.duree_cours,
-        TIMEDIFF(ptg.depart, ptg.arrivee) AS duree_finale,
-        ptg.jour_pointage,
-        ptg.date_valider,
-        pr.section
-    FROM Programme pr
-    JOIN (
-        SELECT
-        MIN(id) AS IDPointage,
-        IDEmploye,
-        jour_pointage,
-        MIN(TIME(date_pointage)) AS arrivee,
-        MAX(TIME(date_pointage)) AS depart,
-        DATE(date_pointage) AS date_valider
-        FROM pointages
-        GROUP BY IDEmploye, jour_pointage
-        HAVING COUNT(*) >= 2
-    ) ptg
-    ON pr.professeur_code = ptg.IDEmploye
-    AND pr.jour = ptg.jour_pointage
-    ON DUPLICATE KEY UPDATE
-        Status = VALUES(Status),
-        arrivee = VALUES(arrivee),
-        depart = VALUES(depart),
-        Duree_initial = VALUES(Duree_initial),
-        Duree_finale = VALUES(Duree_finale),
-        jour_programme = VALUES(jour_programme),
-        Date_Programme = VALUES(Date_Programme),
-        section = VALUES(section);
-                    """
+                    (IDProgramme, IDPointage, Status, arrivee, depart, Duree_initial, Duree_finale, jour_programme, Date_Programme, section)
+                    SELECT
+                        pr.IDProgramme,
+                        ptg.IDPointage,
+                        CASE
+                        WHEN TIMEDIFF(ptg.depart, ptg.arrivee) >= pr.duree_cours
+                            THEN 'Présent'
+                        ELSE 'Absent'
+                        END AS Status,
+                        ptg.arrivee,
+                        ptg.depart,
+                        pr.duree_cours,
+                        TIMEDIFF(ptg.depart, ptg.arrivee) AS duree_finale,
+                        ptg.jour_pointage,
+                        ptg.date_valider,
+                        pr.section
+                    FROM Programme pr
+                    JOIN (
+                        SELECT
+                        MIN(id) AS IDPointage,
+                        IDEmploye,
+                        jour_pointage,
+                        MIN(TIME(date_pointage)) AS arrivee,
+                        MAX(TIME(date_pointage)) AS depart,
+                        DATE(date_pointage) AS date_valider
+                        FROM pointages
+                        GROUP BY IDEmploye, jour_pointage
+                        HAVING COUNT(*) >= 2
+                    ) ptg
+                    ON pr.professeur_code = ptg.IDEmploye
+                    AND pr.jour = ptg.jour_pointage
+                    ON DUPLICATE KEY UPDATE
+                        Status = VALUES(Status),
+                        arrivee = VALUES(arrivee),
+                        depart = VALUES(depart),
+                        Duree_initial = VALUES(Duree_initial),
+                        Duree_finale = VALUES(Duree_finale),
+                        jour_programme = VALUES(jour_programme),
+                        Date_Programme = VALUES(Date_Programme),
+                        section = VALUES(section);
+                                    """
                     curseur.execute(sql_insert)
                     conn.commit()
                     print("[INFO] Mise à jour de pointage_programme effectuée.")
@@ -68,8 +67,7 @@ class AttendanceService:
             print(f"[ERREUR] Générale: {e}")
 
     def synchronisation_attendance(self, period=60):
-        # Une passe par minute : l'ancienne boucle tournait sans pause et
-        # sollicitait la base en continu.
+        
         while True:
             self.programme_attendence()
             time.sleep(period)

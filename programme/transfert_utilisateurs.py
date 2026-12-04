@@ -1,20 +1,4 @@
-"""Copie des utilisateurs (identifiant, nom, carte, droits) d'une pointeuse
-vers les autres, avec leurs empreintes si demandé.
 
-Un utilisateur est reconnu par son identifiant (matricule), jamais par son
-numéro interne (uid), qui diffère d'une pointeuse à l'autre :
-
-* absent de la cible : il y est créé avec un numéro interne libre ;
-* présent mais différent (nom, carte, droits, code) : il est mis à jour ;
-* identique : rien n'est écrit.
-
-Une carte déjà attribuée à un AUTRE utilisateur sur la cible n'est jamais
-réattribuée : l'utilisateur est signalé en erreur pour vérification.
-
-La source est lue en entier puis libérée avant d'écrire sur les cibles, une
-par une : chaque pointeuse n'est ouverte que sous son propre verrou
-(programme/pointeuses.py), sans jamais en tenir deux à la fois.
-"""
 
 from dataclasses import dataclass, field
 

@@ -1,8 +1,8 @@
 
 import threading
 import time
-# from programme.attendance import synchronisation_attendance
-# from programme.eduflowApi import sync_programme_periodique
+from programme.attendance import synchronisation_attendance
+from programme.eduflowApi import sync_programme_periodique
 from programme.pointeuses import journal, superviseur
 
 PAUSE_APRES_PANNE = 30

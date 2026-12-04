@@ -4,13 +4,7 @@ from programme.base_donnee import connexion
 
 
 class BiometricDeviceMonitor:
-    """Lecture de l'état des pointeuses pour le tableau de bord.
 
-    L'état (colonne EstEnligne) est tenu à jour par les fils de surveillance
-    de programme/pointeuses.py : le tableau de bord ne pingue plus chaque
-    pointeuse à l'affichage, ce qui le bloquait plusieurs secondes quand
-    elles étaient hors ligne.
-    """
 
     def __init__(self, connection_factory=None):
         self._connection_factory = (

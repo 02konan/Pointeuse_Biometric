@@ -1,10 +1,3 @@
-"""Accès aux données pour l'application mobile.
-
-Ce module ne contient que des requêtes : la couche HTTP (routes, jetons,
-codes d'erreur) vit dans App/routes.py. Les requêtes reprennent les
-jointures déjà utilisées par l'application web afin de coller au schéma
-existant (pointages / empreintes / employe / Programme).
-"""
 
 from datetime import date, datetime, timedelta
 

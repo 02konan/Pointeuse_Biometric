@@ -16,17 +16,13 @@ class FingerprintTransferService:
             cursor.execute("SELECT IDEmploye, IDEmpreinte, Empreintes, Nom FROM empreintes WHERE IDPointeuse=%s", (pointeuse_id,))
             return cursor.fetchall()
 
-    def transfert_empreintes(self, id_pointeuse_source=1, ip_pointeuse_cible="192.168.1.202"):
-        """
-        Synchronise les empreintes de la pointeuse source (en base) vers la pointeuse cible (matériel).
-        """
+    def transfert_empreintes(self, id_pointeuse_source:int=1, ip_pointeuse_cible:str="192.168.1.202"):
         empreintes = self.get_pointeuses_template(id_pointeuse_source)
         if not empreintes:
             print(f"Aucune empreinte trouvée pour la pointeuse source ID={id_pointeuse_source}")
             return
 
-        # Sous le verrou de la pointeuse cible : sa surveillance attend la fin
-        # du transfert au lieu d'ouvrir une connexion en même temps.
+        
         with verrou(ip_pointeuse_cible):
             try:
                 print(f"[INFO] Connexion à la pointeuse cible {ip_pointeuse_cible}...")
