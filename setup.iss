@@ -86,6 +86,13 @@ ClickFinish=Cliquez sur Terminer pour quitter l'assistant.
 
 [Tasks]
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"
+Name: "demarrage"; Description: "Lancer {#AppName} au démarrage de Windows (en arrière-plan)"; GroupDescription: "Démarrage :"
+
+[Registry]
+; Démarrage à l'ouverture de session, sans droits administrateur. Avec
+; --demarrage, le serveur et la synchronisation des pointeuses démarrent
+; sans ouvrir le navigateur. Retiré à la désinstallation.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExeName}"" --demarrage"; Flags: uninsdeletevalue; Tasks: demarrage
 
 [Dirs]
 Name: "{app}\uploads"
@@ -110,3 +117,25 @@ Type: filesandordirs; Name: "{app}\uploads"
 Type: filesandordirs; Name: "{app}\_internal\uploads"
 Type: filesandordirs; Name: "{app}\_internal\programme\uploads"
 Type: filesandordirs; Name: "{app}\_internal\__pycache__"
+
+[Code]
+// Divix tourne sans fenêtre : on l'arrête avant de remplacer ou de
+// supprimer ses fichiers (mise à jour, désinstallation).
+procedure ArreterDivix;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExeName}', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  ArreterDivix;
+  Result := '';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    ArreterDivix;
+end;

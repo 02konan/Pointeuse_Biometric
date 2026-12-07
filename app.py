@@ -1,3 +1,12 @@
+import os
+import sys
+
+# Divix.exe compilé sans console : pas de sys.stdout. Les messages vont dans un
+# fichier journal, redirigé avant les autres imports pour ne rien perdre.
+if getattr(sys, "frozen", False) and sys.stdout is None:
+    from programme.bureau import rediriger_vers_fichier
+    rediriger_vers_fichier()
+
 from flask import render_template, request,send_file, redirect, url_for, jsonify, Response, session, flash
 from programme.read_data import historique_pointage,read_data_from_pr,verification_prof,pointage_invalid,read_raports,read_data_from_db,read_utilisateur,read_idsection,read_idrole,read_matricule, read_data_employe,read_data_presence,read_data_pointeuse,verification_utilisateur,generer_presence
 from programme.Creat_data import creat_data_employee, creat_data_pointeuse,cret_User
@@ -1004,5 +1013,26 @@ def lancer_flask():
 
 
 if __name__ == '__main__':
+    import logging
+    import threading
+    from programme.bureau import deja_lance, ouvrir_interface
+
+    # --demarrage : lancé par Windows à l'ouverture de session, sans navigateur.
+    au_demarrage = "--demarrage" in sys.argv
+    compile_bureau = getattr(sys, "frozen", False)
+    adresse = f"http://127.0.0.1:{os.getenv('PORT', '5000')}"
+
+    if deja_lance():
+        # Divix tourne déjà : on montre seulement l'interface.
+        if not au_demarrage:
+            ouvrir_interface(adresse)
+        sys.exit(0)
+
+    if compile_bureau:
+        # Une ligne par page affichée rendrait le journal illisible.
+        logging.getLogger("werkzeug").setLevel(logging.WARNING)
+        if not au_demarrage:
+            threading.Timer(2.5, ouvrir_interface, args=(adresse,)).start()
+
     demarrer_services()
     lancer_flask()

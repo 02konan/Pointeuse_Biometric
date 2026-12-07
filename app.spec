@@ -71,9 +71,10 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    # Console visible : les erreurs (base injoignable, .env absent…)
-    # s'y affichent. Passer à False une fois l'application stable.
-    console=True,
+    # Pas de console : les messages vont dans le journal
+    # %LOCALAPPDATA%\Divix Biometric\journaux\divix.log (programme/bureau.py).
+    # Remettre True pour déboguer en voyant les messages en direct.
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
