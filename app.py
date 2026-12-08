@@ -1015,71 +1015,10 @@ def lancer_flask():
     )
 
 
-class ApiBureau:
-    """Fonctions appelables depuis la page dans la fenêtre de bureau
-    (window.pywebview.api.…).
 
-    Les attributs commencent par « _ » : pywebview expose à la page tout ce
-    qui n'en a pas, en parcourant chaque objet. Il explorait ainsi la fenêtre
-    Windows elle-même (récursion infinie, erreurs « UI thread » en boucle).
-    """
-
-    def __init__(self):
-        self._fenetre = None
-        self._quitter_demande = False
-
-    def quitter(self):
-        # Fermer la croix masque seulement la fenêtre ; ceci arrête vraiment Divix.
-        self._quitter_demande = True
-        threading.Thread(target=self._fenetre.destroy, daemon=True).start()
 
 
 if __name__ == '__main__':
-    import logging
-    import webview
-    from programme.bureau import attendre_serveur, deja_lance, demander_affichage, ecouter_demandes
-
-    # --demarrage : lancé par Windows à l'ouverture de session, fenêtre masquée.
-    au_demarrage = "--demarrage" in sys.argv
-    port = int(os.getenv("PORT", "5000"))
-
-    if deja_lance():
-        # Divix tourne déjà : on lui demande seulement de réafficher sa fenêtre.
-        demander_affichage()
-        sys.exit(0)
-
-    if getattr(sys, "frozen", False):
-        # Une ligne par page affichée rendrait le journal illisible.
-        logging.getLogger("werkzeug").setLevel(logging.WARNING)
-
     demarrer_services()
-    threading.Thread(target=lancer_flask, name="serveur-web", daemon=True).start()
-    attendre_serveur(port)
-
-    api = ApiBureau()
-    fenetre = webview.create_window(
-        "Divix Biometric",
-        f"http://127.0.0.1:{port}",
-        js_api=api,
-        width=1400,
-        height=850,
-        min_size=(1000, 650),
-        hidden=au_demarrage,
-    )
-    api._fenetre = fenetre
-
-    def a_la_fermeture():
-        # La croix masque la fenêtre : la synchronisation des pointeuses
-        # continue. « Quitter Divix » (menu utilisateur) arrête tout.
-        if api._quitter_demande:
-            return True
-        threading.Thread(target=fenetre.hide, daemon=True).start()
-        return False
-
-    def afficher():
-        fenetre.show()
-        fenetre.restore()
-
-    fenetre.events.closing += a_la_fermeture
-    ecouter_demandes(afficher)
-    webview.start()
+    lancer_flask()
+    
