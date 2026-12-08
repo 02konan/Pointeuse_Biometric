@@ -342,6 +342,8 @@ class WebController:
             activites_formatees.append({
                 "nom": activite[0],
                 "date_pointage": activite[1].strftime("%d-%m-%Y") if activite[1] else None,
+                # Date au format AAAA-MM-JJ pour les filtres de date de la page.
+                "date_iso": activite[1].strftime("%Y-%m-%d") if activite[1] else "",
                 "heure_pointage": activite[2],
                 "status": activite[3],
                 "section": activite[4]

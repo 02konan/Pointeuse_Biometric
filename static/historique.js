@@ -1,76 +1,60 @@
-function filtrerActivites() {
+/* =====================================================================
+   Divix — filtres de l'historique des pointages
+   Chaque ligne porte ses critères (data-date AAAA-MM-JJ, data-statut,
+   data-section, data-recherche). Comme sur les autres pages, le script
+   marque les lignes (data-filtered) et pagination.js les affiche.
+   ===================================================================== */
+(function () {
+  "use strict";
 
-    const dateDebutStr = document.getElementById('date-debut') ? document.getElementById('date-debut').value : '';
-    const dateFinStr = document.getElementById('date-fin') ? document.getElementById('date-fin').value : '';
-    const statut = document.getElementById('statut') ? document.getElementById('statut').value : 'tous';
-    const section = document.getElementById('section') ? document.getElementById('section').value : 'toutes';
-    const recherchetable = document.getElementById('champrecherche') ? document.getElementById('champrecherche').value : '';
+  document.addEventListener("DOMContentLoaded", function () {
+    const tableau = document.getElementById("Table");
+    if (!tableau || !document.getElementById("historique-content")) return;
 
-    const rows = document.querySelectorAll('#dashboard_recent_activity_list tr');
+    const champs = {
+      recherche: document.getElementById("champrecherche"),
+      section: document.getElementById("section"),
+      debut: document.getElementById("date-debut"),
+      fin: document.getElementById("date-fin"),
+      statut: document.getElementById("statut"),
+    };
+    const lignes = tableau.querySelectorAll("tbody tr:not([data-empty-state])");
 
-    rows.forEach(row => {
+    function filtrer() {
+      const q = (champs.recherche.value || "").trim().toLowerCase();
+      const section = champs.section.value;
+      const statut = champs.statut.value;
+      const debut = champs.debut.value; // AAAA-MM-JJ : comparable comme du texte
+      const fin = champs.fin.value;
 
-        const nomCell = row.cells[0] ? row.cells[0].textContent.trim() : '';
-        const statutCell = row.cells[3] ? row.cells[3].textContent.trim() : '';
-        const sectionCell = row.cells[4] ? row.cells[4].textContent.trim() : '';
-        const dateText = row.children[1]?.textContent.trim();
+      lignes.forEach(function (ligne) {
+        const d = ligne.dataset;
+        const visible =
+          (!q || (d.recherche || "").includes(q)) &&
+          (section === "toutes" || d.section === section) &&
+          (statut === "tous" || d.statut === statut) &&
+          (!debut || (d.date && d.date >= debut)) &&
+          (!fin || (d.date && d.date <= fin));
+        ligne.dataset.filtered = visible ? "" : "hidden";
+      });
+      document.dispatchEvent(new CustomEvent("bw:filtre", { detail: { table: tableau } }));
+    }
 
-        let rowDate = null;
-      if (dateText.includes("/")) {
-        const parts = dateText.split("/");
-        rowDate = new Date(parts[2], parts[1] - 1, parts[0]);
-      } else if (dateText.includes("-")) {
-        const parts = dateText.split("-");
-        rowDate = new Date(parts[0], parts[1] - 1, parts[2]);
-      }
-
-
-        
-        let afficher = true;
-
-        // Filtrer par statut
-        if (statut !== 'tous' && statutCell !== statut) {
-            afficher = false;
-        }
-
-        // Filtrer par date (utiliser objets Date pour comparaison)
-        if (dateDebutStr && dateCellRaw< dateDebutStr) {
-            afficher = false;
-        }
-        if (dateFinStr && dateCellRaw> dateFinStr) {
-            afficher = false;
-        }
-        
-
-        // Filtrer par section
-        if (section !== 'toutes' && sectionCell !== section) {
-            afficher = false;
-        }
-
-        // Filtrer par recherche (insensible à la casse)
-        if (recherchetable && !nomCell.toLowerCase().includes(recherchetable.toLowerCase().trim())) {
-            afficher = false;
-        }
-
-        row.style.display = afficher ? '' : 'none';
+    champs.recherche.addEventListener("input", filtrer);
+    [champs.section, champs.debut, champs.fin, champs.statut].forEach(function (champ) {
+      champ.addEventListener("change", filtrer);
     });
-}
 
-// Attacher les écouteurs d'événements lorsque le DOM est prêt
-document.addEventListener('DOMContentLoaded', () => {
-    const dateDebutEl = document.getElementById('date-debut');
-    const dateFinEl = document.getElementById('date-fin');
-    const statutEl = document.getElementById('statut');
-    const sectionEl = document.getElementById('section');
-    const rechercheEl = document.getElementById('champrecherche');
-
-    if (dateDebutEl) dateDebutEl.addEventListener('change', filtrerActivites);
-    if (dateFinEl) dateFinEl.addEventListener('change', filtrerActivites);
-    if (statutEl) statutEl.addEventListener('change', filtrerActivites);
-    if (sectionEl) sectionEl.addEventListener('change', filtrerActivites);
-    if (rechercheEl) rechercheEl.addEventListener('input', filtrerActivites);
-
-    // Lancer un premier filtrage pour appliquer les valeurs initiales
-    filtrerActivites();
-});
-
+    const reinitialiser = document.getElementById("reset-filtres");
+    if (reinitialiser) {
+      reinitialiser.addEventListener("click", function () {
+        champs.recherche.value = "";
+        champs.section.value = "toutes";
+        champs.statut.value = "tous";
+        champs.debut.value = "";
+        champs.fin.value = "";
+        filtrer();
+      });
+    }
+  });
+})();
