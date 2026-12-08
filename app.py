@@ -19,6 +19,7 @@ from werkzeug.utils import secure_filename
 from programme.gerenerateurPdf import generer_fiche_presence_pdf
 from datetime import datetime
 from functools import wraps
+import threading
 from programme.eduflowApi import api_programme
 from programme.emploi_du_temps import EmploiDuTempsService, ErreurImport, MODELE_CSV
 from programme.transfert_utilisateurs import TransfertUtilisateurs, ErreurTransfert
@@ -1012,27 +1013,66 @@ def lancer_flask():
     )
 
 
+class ApiBureau:
+    """Fonctions appelables depuis la page dans la fenêtre de bureau
+    (window.pywebview.api.…)."""
+
+    def __init__(self):
+        self.fenetre = None
+        self.quitter_demande = False
+
+    def quitter(self):
+        # Fermer la croix masque seulement la fenêtre ; ceci arrête vraiment Divix.
+        self.quitter_demande = True
+        threading.Thread(target=self.fenetre.destroy, daemon=True).start()
+
+
 if __name__ == '__main__':
     import logging
-    import threading
-    from programme.bureau import deja_lance, ouvrir_interface
+    import webview
+    from programme.bureau import attendre_serveur, deja_lance, demander_affichage, ecouter_demandes
 
-    # --demarrage : lancé par Windows à l'ouverture de session, sans navigateur.
+    # --demarrage : lancé par Windows à l'ouverture de session, fenêtre masquée.
     au_demarrage = "--demarrage" in sys.argv
-    compile_bureau = getattr(sys, "frozen", False)
-    adresse = f"http://127.0.0.1:{os.getenv('PORT', '5000')}"
+    port = int(os.getenv("PORT", "5000"))
 
     if deja_lance():
-        # Divix tourne déjà : on montre seulement l'interface.
-        if not au_demarrage:
-            ouvrir_interface(adresse)
+        # Divix tourne déjà : on lui demande seulement de réafficher sa fenêtre.
+        demander_affichage()
         sys.exit(0)
 
-    if compile_bureau:
+    if getattr(sys, "frozen", False):
         # Une ligne par page affichée rendrait le journal illisible.
         logging.getLogger("werkzeug").setLevel(logging.WARNING)
-        if not au_demarrage:
-            threading.Timer(2.5, ouvrir_interface, args=(adresse,)).start()
 
     demarrer_services()
-    lancer_flask()
+    threading.Thread(target=lancer_flask, name="serveur-web", daemon=True).start()
+    attendre_serveur(port)
+
+    api = ApiBureau()
+    fenetre = webview.create_window(
+        "Divix Biometric",
+        f"http://127.0.0.1:{port}",
+        js_api=api,
+        width=1400,
+        height=850,
+        min_size=(1000, 650),
+        hidden=au_demarrage,
+    )
+    api.fenetre = fenetre
+
+    def a_la_fermeture():
+        # La croix masque la fenêtre : la synchronisation des pointeuses
+        # continue. « Quitter Divix » (menu utilisateur) arrête tout.
+        if api.quitter_demande:
+            return True
+        threading.Thread(target=fenetre.hide, daemon=True).start()
+        return False
+
+    def afficher():
+        fenetre.show()
+        fenetre.restore()
+
+    fenetre.events.closing += a_la_fermeture
+    ecouter_demandes(afficher)
+    webview.start()

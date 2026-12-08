@@ -60,5 +60,19 @@ class InstanceUniqueTests(unittest.TestCase):
             bureau._verrou_instance.close()
 
 
+class DemandeAffichageTests(unittest.TestCase):
+    def test_un_second_lancement_fait_reafficher_la_fenetre(self):
+        affichee = threading.Event()
+        with patch.object(bureau, "PORT_VERROU", 47298), patch.object(bureau, "_verrou_instance", None):
+            self.assertFalse(bureau.deja_lance())      # première instance
+            try:
+                bureau.ecouter_demandes(affichee.set)
+                self.assertTrue(bureau.deja_lance())   # second lancement : refusé…
+                bureau.demander_affichage()            # … qui demande l'affichage
+                self.assertTrue(affichee.wait(3))
+            finally:
+                bureau._verrou_instance.close()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -294,6 +294,27 @@
     });
   }
 
+  /* ---------------- Fenêtre de bureau (pywebview) ----------------
+     La croix de la fenêtre la masque seulement (la synchronisation des
+     pointeuses continue) : « Quitter Divix » arrête vraiment l'application.
+     ------------------------------------------------------------------- */
+  function initQuitterBureau() {
+    const element = document.getElementById("quitter-divix-item");
+    const bouton = document.getElementById("quitter-divix");
+    if (!element || !bouton) return;
+    function activer() {
+      if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.quitter) return;
+      element.classList.remove("d-none");
+    }
+    window.addEventListener("pywebviewready", activer);
+    activer();
+    bouton.addEventListener("click", function () {
+      if (confirm("Quitter Divix ? La synchronisation des pointeuses s'arrêtera jusqu'au prochain lancement.")) {
+        window.pywebview.api.quitter();
+      }
+    });
+  }
+
   /* ---------------- Démarrage ---------------- */
   document.addEventListener("DOMContentLoaded", function () {
     initLoader();
@@ -302,6 +323,7 @@
     initToasts();
     initClock();
     initDateLongue();
+    initQuitterBureau();
     initRechercheTableau();
     initModaleEmploye();
     initModaleEnrolement();

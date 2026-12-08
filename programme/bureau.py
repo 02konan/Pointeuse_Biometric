@@ -4,20 +4,19 @@
   (pointeuses, erreurs, conflits de carte) vont dans un fichier journal,
   %LOCALAPPDATA%\\Divix Biometric\\journaux\\divix.log, limité en taille.
 * Une seule instance à la fois : un deuxième lancement (icône cliquée alors
-  que Divix tourne déjà depuis le démarrage de Windows) ouvre seulement
-  l'interface dans le navigateur, sans relancer le serveur ni les fils des
-  pointeuses, qui interrogeraient sinon les mêmes pointeuses en double.
+  que Divix tourne déjà depuis le démarrage de Windows) demande seulement à
+  la première de réafficher sa fenêtre, sans relancer le serveur ni les fils
+  des pointeuses, qui interrogeraient sinon les mêmes pointeuses en double.
 """
 
 import os
 import socket
 import sys
 import threading
-import webbrowser
 from pathlib import Path
 
 TAILLE_MAX_JOURNAL = 5 * 1024 * 1024
-# Port local réservé au verrou d'instance (n'accepte aucune connexion).
+# Port local du verrou d'instance (127.0.0.1 seulement : jamais visible du réseau).
 PORT_VERROU = 47213
 
 _verrou_instance = None
@@ -77,7 +76,9 @@ def deja_lance():
     """Vrai si une autre instance de Divix tourne déjà sur cet ordinateur.
 
     Le verrou est un port local tenu ouvert tant que Divix tourne : Windows
-    le libère tout seul quand le programme s'arrête, même brutalement.
+    le libère tout seul quand le programme s'arrête, même brutalement. La
+    première instance y écoute les demandes d'affichage (voir
+    ecouter_demandes).
     """
     global _verrou_instance
     prise = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -86,6 +87,7 @@ def deja_lance():
         prise.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
     try:
         prise.bind(("127.0.0.1", PORT_VERROU))
+        prise.listen(5)
     except OSError:
         prise.close()
         return True
@@ -93,8 +95,46 @@ def deja_lance():
     return False
 
 
-def ouvrir_interface(url):
+def demander_affichage():
+    """Depuis un second lancement : demande à l'instance en cours de
+    réafficher sa fenêtre."""
     try:
-        webbrowser.open(url)
-    except Exception as erreur:
-        print(f"[AVERTISSEMENT] Navigateur non ouvert ({erreur}) : ouvrez {url}")
+        with socket.create_connection(("127.0.0.1", PORT_VERROU), timeout=3) as prise:
+            prise.sendall(b"afficher")
+    except OSError as erreur:
+        print(f"[AVERTISSEMENT] Instance Divix en cours injoignable ({erreur}).")
+
+
+def ecouter_demandes(afficher):
+    """Dans l'instance en cours : appelle afficher() à chaque second lancement."""
+    if _verrou_instance is None:
+        return
+
+    def boucle():
+        while True:
+            try:
+                connexion, _ = _verrou_instance.accept()
+            except OSError:
+                return  # verrou fermé : Divix s'arrête
+            with connexion:
+                try:
+                    afficher()
+                except Exception as erreur:
+                    print(f"[AVERTISSEMENT] Fenêtre non réaffichée : {erreur}")
+
+    threading.Thread(target=boucle, name="instance-unique", daemon=True).start()
+
+
+def attendre_serveur(port, delai=20):
+    """Attend que le serveur web réponde avant d'ouvrir la fenêtre (sinon
+    elle afficherait une page d'erreur au premier chargement)."""
+    import time
+
+    fin = time.monotonic() + delai
+    while time.monotonic() < fin:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False

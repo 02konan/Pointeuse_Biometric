@@ -86,12 +86,13 @@ ClickFinish=Cliquez sur Terminer pour quitter l'assistant.
 
 [Tasks]
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"
-Name: "demarrage"; Description: "Lancer {#AppName} au démarrage de Windows (en arrière-plan)"; GroupDescription: "Démarrage :"
+Name: "demarrage"; Description: "Lancer {#AppName} au démarrage de Windows (fenêtre masquée)"; GroupDescription: "Démarrage :"
 
 [Registry]
 ; Démarrage à l'ouverture de session, sans droits administrateur. Avec
-; --demarrage, le serveur et la synchronisation des pointeuses démarrent
-; sans ouvrir le navigateur. Retiré à la désinstallation.
+; --demarrage, la fenêtre est créée masquée : le serveur et la synchronisation
+; des pointeuses tournent ; un clic sur l'icône Divix l'affiche. Retiré à la
+; désinstallation.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExeName}"" --demarrage"; Flags: uninsdeletevalue; Tasks: demarrage
 
 [Dirs]
