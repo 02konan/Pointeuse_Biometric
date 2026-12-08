@@ -538,7 +538,7 @@ class WebController:
                 chemin_pdf = os.path.join(uploads_dir, filename)
                 compteur += 1
 
-            pdfexecut = generer_fiche_presence_pdf(username, identifiant, chemin_pdf, data)
+            pdfexecut = generer_fiche_presence_pdf(username, identifiant, chemin_pdf, data, date_debut, date_fin)
 
             if pdfexecut and os.path.exists(chemin_pdf):
                 flash("PDF généré avec succès !", "success")
@@ -604,7 +604,7 @@ class WebController:
                 chemin_pdf = os.path.join(uploads_dir, filename)
                 compteur += 1
 
-            pdfexecut = generer_fiche_presence_pdf(username, identifiant, chemin_pdf, data)
+            pdfexecut = generer_fiche_presence_pdf(username, identifiant, chemin_pdf, data, date_debut, date_fin)
 
             if pdfexecut and os.path.exists(chemin_pdf):
                 flash("PDF généré avec succès !", "success")

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fiche de présence — {{ periode }}</title>
+<style>
+  /* Rapport PDF (WeasyPrint) aux couleurs de la charte Divix. */
+  @font-face { font-family: "Outfit"; src: url("{{ police }}"); font-weight: 100 900; }
+
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm;
+    @bottom-left {
+      content: "Divix Biometric · Fiche de présence · {{ periode }}";
+      font-family: "Outfit", sans-serif; font-size: 7.5pt; color: #6b7180;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " / " counter(pages);
+      font-family: "Outfit", sans-serif; font-size: 7.5pt; color: #6b7180;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body { font-family: "Outfit", sans-serif; font-size: 9pt; color: #1c1c1c; margin: 0; }
+  h2 { font-size: 11.5pt; font-weight: 600; margin: 0 0 3mm; }
+  .muted { color: #6b7180; }
+
+  /* En-tête */
+  .entete { display: table; width: 100%; padding-bottom: 5mm; border-bottom: 1.2pt solid #3d6dff; }
+  .entete > div { display: table-cell; vertical-align: middle; }
+  .marque { width: 45%; }
+  .marque svg { height: 11mm; vertical-align: middle; }
+  .marque .nom { display: inline-block; vertical-align: middle; margin-left: 3mm; line-height: 1.1; }
+  .marque .nom strong { font-size: 17pt; font-weight: 600; letter-spacing: -0.3pt; }
+  .marque .nom span { display: block; font-size: 7.5pt; letter-spacing: 1.6pt; text-transform: uppercase; color: #6b7180; }
+  .titre { text-align: right; }
+  .titre h1 { font-size: 18pt; font-weight: 600; margin: 0 0 1mm; letter-spacing: -0.3pt; }
+  .titre .periode { display: inline-block; background: #edf0f7; border-radius: 10pt; padding: 1mm 3mm; font-weight: 600; color: #355fde; }
+  .titre .meta { font-size: 7.5pt; margin-top: 1.5mm; }
+
+  /* Résumé des heures */
+  .resume { margin-top: 6mm; }
+  .cartes { display: table; width: 100%; border-collapse: separate; border-spacing: 2.5mm 0; margin: 0 -2.5mm; }
+  .carte { display: table-cell; width: 25%; background: #f6f7fb; border-radius: 3mm; padding: 3.5mm 4mm; vertical-align: top; }
+  .carte .libelle { font-size: 7.5pt; color: #6b7180; text-transform: uppercase; letter-spacing: 0.5pt; }
+  .carte .valeur { font-size: 17pt; font-weight: 600; margin-top: 1.5mm; letter-spacing: -0.3pt; }
+  .carte .aide { font-size: 7.5pt; color: #6b7180; margin-top: 0.5mm; }
+  .carte.principale { background: #3d6dff; color: #fff; }
+  .carte.principale .libelle, .carte.principale .aide { color: rgba(255, 255, 255, 0.85); }
+  .jauge { height: 1.6mm; border-radius: 1mm; background: rgba(255, 255, 255, 0.3); margin-top: 2mm; overflow: hidden; }
+  .jauge > div { height: 100%; background: #fff; border-radius: 1mm; }
+  .positif { color: #15803d; }
+  .negatif { color: #dc2626; }
+
+  .compteurs { margin-top: 3mm; padding: 2.5mm 4mm; border: 0.6pt solid #dfe3ee; border-radius: 3mm; font-size: 8.5pt; }
+  .compteurs span { margin-right: 6mm; }
+  .compteurs b { font-weight: 600; }
+  .point { display: inline-block; width: 2mm; height: 2mm; border-radius: 1mm; margin-right: 1.2mm; vertical-align: middle; }
+
+  /* Tableaux */
+  .bloc { margin-top: 7mm; }
+  table.donnees { width: 100%; border-collapse: collapse; }
+  table.donnees th {
+    background: #edf0f7; color: #6b7180; font-weight: 500; font-size: 7.5pt;
+    text-transform: uppercase; letter-spacing: 0.4pt; text-align: left; padding: 2.2mm 2.5mm;
+  }
+  table.donnees th:first-child { border-radius: 2mm 0 0 2mm; }
+  table.donnees th:last-child { border-radius: 0 2mm 2mm 0; }
+  table.donnees td { padding: 2.2mm 2.5mm; border-bottom: 0.5pt solid #e6e9f1; vertical-align: middle; }
+  table.donnees tr { page-break-inside: avoid; }
+  table.donnees thead { display: table-header-group; } /* en-tête répété sur chaque page */
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fort { font-weight: 600; }
+  tr.total td { border-bottom: 0; border-top: 1pt solid #1c1c1c; font-weight: 600; }
+
+  .mini-jauge { display: inline-block; width: 16mm; height: 1.4mm; border-radius: 1mm; background: #e6e9f1; vertical-align: middle; margin-right: 1.5mm; overflow: hidden; }
+  .mini-jauge > div { height: 100%; background: #3d6dff; }
+
+  .pastille { display: inline-block; padding: 0.6mm 2.2mm; border-radius: 6pt; font-size: 7.5pt; font-weight: 600; white-space: nowrap; }
+  .pastille.complet { background: #dcfce7; color: #15803d; }
+  .pastille.manque { background: #fee2e2; color: #b91c1c; }
+  .pastille.excedent { background: #e5ecff; color: #355fde; }
+  .pastille.autre { background: #edf0f7; color: #6b7180; }
+  .section { display: inline-block; border: 0.5pt solid #dfe3ee; border-radius: 1.5mm; padding: 0.4mm 1.8mm; font-size: 7.5pt; font-weight: 600; }
+
+  /* Signatures */
+  .signatures { display: table; width: 100%; margin-top: 12mm; page-break-inside: avoid; }
+  .signatures > div { display: table-cell; width: 33%; padding: 0 4mm; }
+  .signatures .zone { height: 16mm; border-bottom: 0.8pt solid #1c1c1c; }
+  .signatures .legende { font-size: 7.5pt; color: #6b7180; margin-top: 1.5mm; text-align: center; }
+</style>
+</head>
+<body>
+
+  <div class="entete">
+    <div class="marque">
+      <svg viewBox="0 0 298.47 183.62" xmlns="http://www.w3.org/2000/svg"><path fill="#3d6dff" d="{{ symbole }}"/></svg>
+      <div class="nom"><strong>Divix.</strong><span>Biometric</span></div>
+    </div>
+    <div class="titre">
+      <h1>Fiche de présence</h1>
+      <span class="periode">{{ periode }}</span>
+      <div class="meta muted">Générée le {{ genere_le }} par {{ auteur }}</div>
+    </div>
+  </div>
+
+  <div class="resume">
+    <h2>Résumé des heures</h2>
+    <div class="cartes">
+      <div class="carte principale">
+        <div class="libelle">Taux de réalisation</div>
+        <div class="valeur">{{ total.taux }} %</div>
+        <div class="jauge"><div style="width: {{ [total.taux, 100]|min }}%"></div></div>
+        <div class="aide">des heures prévues effectuées</div>
+      </div>
+      <div class="carte">
+        <div class="libelle">Heures prévues</div>
+        <div class="valeur">{{ total.prevues }}</div>
+        <div class="aide">selon l'emploi du temps</div>
+      </div>
+      <div class="carte">
+        <div class="libelle">Heures effectuées</div>
+        <div class="valeur">{{ total.effectuees }}</div>
+        <div class="aide">d'après les pointages</div>
+      </div>
+      <div class="carte">
+        <div class="libelle">Écart</div>
+        <div class="valeur {{ 'negatif' if total.ecart_negatif else 'positif' }}">{{ total.ecart }}</div>
+        <div class="aide">{{ 'heures manquantes' if total.ecart_negatif else 'heures en plus' }}</div>
+      </div>
+    </div>
+    <div class="compteurs">
+      <span><b>{{ total.jours }}</b> journée{{ 's' if total.jours > 1 else '' }} pointée{{ 's' if total.jours > 1 else '' }}</span>
+      <span><i class="point" style="background:#16a34a"></i><b>{{ total.complets }}</b> complète{{ 's' if total.complets > 1 else '' }}</span>
+      <span><i class="point" style="background:#dc2626"></i><b>{{ total.manques }}</b> avec manque de temps</span>
+      <span><i class="point" style="background:#3d6dff"></i><b>{{ total.excedents }}</b> en excédent</span>
+      {% if enseignants|length > 1 %}<span><b>{{ enseignants|length }}</b> enseignants</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="bloc">
+    <h2>Synthèse par enseignant</h2>
+    <table class="donnees">
+      <thead>
+        <tr>
+          <th>Enseignant</th><th class="num">Journées</th><th class="num">Prévues</th>
+          <th class="num">Effectuées</th><th class="num">Écart</th><th>Réalisation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in enseignants %}
+        <tr>
+          <td class="fort">{{ e.nom }}</td>
+          <td class="num">{{ e.jours }}</td>
+          <td class="num">{{ e.prevues }}</td>
+          <td class="num">{{ e.effectuees }}</td>
+          <td class="num {{ 'negatif' if e.ecart_negatif else 'positif' }}">{{ e.ecart }}</td>
+          <td><span class="mini-jauge"><div style="width: {{ [e.taux, 100]|min }}%"></div></span>{{ e.taux }} %</td>
+        </tr>
+        {% endfor %}
+        {% if enseignants|length > 1 %}
+        <tr class="total">
+          <td>Total</td>
+          <td class="num">{{ total.jours }}</td>
+          <td class="num">{{ total.prevues }}</td>
+          <td class="num">{{ total.effectuees }}</td>
+          <td class="num {{ 'negatif' if total.ecart_negatif else 'positif' }}">{{ total.ecart }}</td>
+          <td>{{ total.taux }} %</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bloc">
+    <h2>Détail des pointages</h2>
+    <table class="donnees">
+      <thead>
+        <tr>
+          <th>Date</th><th>Enseignant</th><th>Section</th>
+          <th class="num">Prévues</th><th class="num">Effectuées</th><th class="num">Écart</th><th>Observation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in lignes %}
+        <tr>
+          <td class="fort">{{ l.date }}<br><span class="muted" style="font-weight:400">{{ l.jour }}</span></td>
+          <td>{{ l.enseignant }}</td>
+          <td><span class="section">{{ l.section }}</span></td>
+          <td class="num">{{ l.prevues }}</td>
+          <td class="num">{{ l.effectuees }}</td>
+          <td class="num {{ 'negatif' if l.ecart_negatif else ('positif' if l.ecart_positif else '') }}">{{ l.ecart }}</td>
+          <td><span class="pastille {{ l.classe }}">{{ l.observation }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="signatures">
+    <div><div class="zone"></div><div class="legende">Signature de l'enseignant</div></div>
+    <div><div class="zone"></div><div class="legende">Signature du responsable</div></div>
+    <div><div class="zone"></div><div class="legende">Date et cachet</div></div>
+  </div>
+
+</body>
+</html>
