@@ -44,10 +44,6 @@ class AttendanceReportService:
         return f"{prefixe}{minutes // 60} h {minutes % 60:02d}"
 
     @staticmethod
-    def _taux(effectuees, prevues):
-        return round(effectuees / prevues * 100) if prevues.total_seconds() > 0 else 0
-
-    @staticmethod
     def _date(valeur):
         if hasattr(valeur, "strftime"):
             return valeur.strftime("%d/%m/%Y")
@@ -57,69 +53,45 @@ class AttendanceReportService:
             return str(valeur or "")
 
     def preparer(self, data):
-        """Lignes de la requête → contenu du rapport (détail, synthèse, totaux).
+        """Lignes de la requête → lignes du rapport.
 
         Colonnes, dans l'ordre des requêtes generer_presence* : enseignant,
         jour, date, section, heures prévues, heures effectuées, écart,
-        observation.
+        observation. Deux observations seulement : « Complet » quand les
+        heures prévues sont atteintes (dépassement compris), « Manque de
+        temps » sinon.
         """
-        classes = {"Complet": "complet", "Manque du temps": "manque", "Excédent": "excedent"}
-        lignes, par_enseignant = [], {}
-        totaux = {"prevues": timedelta(0), "effectuees": timedelta(0), "ecart": timedelta(0),
-                  "jours": 0, "complets": 0, "manques": 0, "excedents": 0}
-
+        lignes = []
         for row in data:
             row = list(row) + [""] * (8 - len(row))
             enseignant, jour, date_pointage, section, prevues, effectuees, ecart, observation = row[:8]
             prevues, effectuees, ecart = self._duree(prevues), self._duree(effectuees), self._duree(ecart)
-            observation = str(observation or "Non défini")
-
+            # Les heures comptent aussi : un départ non pointé laisse l'écart
+            # vide en base, ce qui ne doit pas passer pour une journée complète.
+            complet = observation != "Manque du temps" and effectuees >= prevues
             lignes.append({
                 "date": self._date(date_pointage), "jour": str(jour or ""),
                 "enseignant": str(enseignant or ""), "section": str(section or "—"),
                 "prevues": self._heures(prevues), "effectuees": self._heures(effectuees),
-                "ecart": self._heures(ecart, signe=True),
-                "ecart_negatif": ecart < timedelta(0), "ecart_positif": ecart > timedelta(0),
-                "observation": observation, "classe": classes.get(observation, "autre"),
+                "ecart": self._heures(ecart, signe=True), "ecart_negatif": not complet,
+                "observation": "Complet" if complet else "Manque de temps",
+                "classe": "complet" if complet else "manque",
             })
-
-            e = par_enseignant.setdefault(str(enseignant or ""), {
-                "prevues": timedelta(0), "effectuees": timedelta(0), "ecart": timedelta(0), "jours": 0})
-            for cle, valeur in (("prevues", prevues), ("effectuees", effectuees), ("ecart", ecart)):
-                e[cle] += valeur
-                totaux[cle] += valeur
-            e["jours"] += 1
-            totaux["jours"] += 1
-            totaux["complets"] += observation == "Complet"
-            totaux["manques"] += observation == "Manque du temps"
-            totaux["excedents"] += observation == "Excédent"
-
-        enseignants = [
-            {"nom": nom, "jours": e["jours"], "prevues": self._heures(e["prevues"]),
-             "effectuees": self._heures(e["effectuees"]), "ecart": self._heures(e["ecart"], signe=True),
-             "ecart_negatif": e["ecart"] < timedelta(0), "taux": self._taux(e["effectuees"], e["prevues"])}
-            for nom, e in sorted(par_enseignant.items())
-        ]
-        total = dict(totaux, prevues=self._heures(totaux["prevues"]),
-                     effectuees=self._heures(totaux["effectuees"]),
-                     ecart=self._heures(totaux["ecart"], signe=True),
-                     ecart_negatif=totaux["ecart"] < timedelta(0),
-                     taux=self._taux(totaux["effectuees"], totaux["prevues"]))
-        return lignes, enseignants, total
+        return lignes
 
     def rendre_html(self, data, auteur, date_debut=None, date_fin=None):
         from pathlib import Path
         from jinja2 import Environment, FileSystemLoader
 
         racine = Path(__file__).resolve().parent.parent
-        lignes, enseignants, total = self.preparer(data)
+        lignes = self.preparer(data)
         if date_debut and date_fin:
             periode = f"Du {self._date(date_debut)} au {self._date(date_fin)}"
         else:
             periode = f"{lignes[0]['date']} – {lignes[-1]['date']}" if lignes else ""
         environnement = Environment(loader=FileSystemLoader(str(racine / "template")), autoescape=True)
         return environnement.get_template("rapport_presence.html").render(
-            lignes=lignes, enseignants=enseignants, total=total, periode=periode,
+            lignes=lignes, periode=periode,
             auteur=auteur, genere_le=datetime.now().strftime("%d/%m/%Y à %H:%M"),
             police=(racine / "static" / "fonts" / "Outfit.ttf").as_uri(), symbole=SYMBOLE_DIVIX,
         )
