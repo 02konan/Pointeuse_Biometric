@@ -1017,16 +1017,21 @@ def lancer_flask():
 
 class ApiBureau:
     """Fonctions appelables depuis la page dans la fenêtre de bureau
-    (window.pywebview.api.…)."""
+    (window.pywebview.api.…).
+
+    Les attributs commencent par « _ » : pywebview expose à la page tout ce
+    qui n'en a pas, en parcourant chaque objet. Il explorait ainsi la fenêtre
+    Windows elle-même (récursion infinie, erreurs « UI thread » en boucle).
+    """
 
     def __init__(self):
-        self.fenetre = None
-        self.quitter_demande = False
+        self._fenetre = None
+        self._quitter_demande = False
 
     def quitter(self):
         # Fermer la croix masque seulement la fenêtre ; ceci arrête vraiment Divix.
-        self.quitter_demande = True
-        threading.Thread(target=self.fenetre.destroy, daemon=True).start()
+        self._quitter_demande = True
+        threading.Thread(target=self._fenetre.destroy, daemon=True).start()
 
 
 if __name__ == '__main__':
@@ -1061,12 +1066,12 @@ if __name__ == '__main__':
         min_size=(1000, 650),
         hidden=au_demarrage,
     )
-    api.fenetre = fenetre
+    api._fenetre = fenetre
 
     def a_la_fermeture():
         # La croix masque la fenêtre : la synchronisation des pointeuses
         # continue. « Quitter Divix » (menu utilisateur) arrête tout.
-        if api.quitter_demande:
+        if api._quitter_demande:
             return True
         threading.Thread(target=fenetre.hide, daemon=True).start()
         return False

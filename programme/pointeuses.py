@@ -1,4 +1,5 @@
 
+import sys
 import threading
 import time
 from datetime import datetime
@@ -41,7 +42,12 @@ def verrou(ip):
 
 
 def journal(message):
-    print(f"[{datetime.now():%H:%M:%S}] {message}", flush=True)
+    # Une seule écriture par ligne, retour à la ligne compris : avec print,
+    # deux fils qui écrivent en même temps collaient leurs lignes.
+    sortie = sys.stdout
+    if sortie is not None:
+        sortie.write(f"[{datetime.now():%H:%M:%S}] {message}\n")
+        sortie.flush()
 
 
 def ouvrir(ip, timeout=DELAI_CONNEXION):
