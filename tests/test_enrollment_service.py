@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 from programme.enrollement import FingerprintEnrollmentService
@@ -32,23 +32,52 @@ class FingerprintEnrollmentServiceTests(unittest.TestCase):
         )
         self.connection.disconnect.assert_called_once_with()
 
+    def _verification(self, modeles):
+        """Connexions neuves ouvertes pour vérifier, une par essai."""
+        connexions = []
+        for liste in modeles:
+            c = Mock()
+            c.get_templates.return_value = liste
+            connexions.append(c)
+        self.service._ouvrir = Mock(side_effect=connexions)
+        return connexions
+
     def test_detects_fingerprint_saved_although_pyzk_reports_failure(self):
         # Firmware dont pyzk ne comprend pas les codes de fin : False, mais
         # l'empreinte est bien sur la pointeuse.
         self.connection.enroll_user.return_value = False
-        self.connection.get_user_template.side_effect = [
-            None,
-            SimpleNamespace(size=512, template=b"empreinte"),
-        ]
+        self.connection.get_templates.return_value = []
+        verif = self._verification([[SimpleNamespace(uid=12, fid=0, size=512, template=b"empreinte")]])
+
+        self.assertTrue(self.service.enroler_utilisateur(user_id="123", name="Ada"))
+        self.connection.disconnect.assert_called()       # fermée avant la vérification
+        verif[0].disconnect.assert_called_once()
+
+    def test_detects_fingerprint_when_pyzk_times_out(self):
+        # pyzk attend des messages que le firmware n'envoie pas, puis lève une
+        # exception au bout de 60 s : l'empreinte est pourtant enregistrée.
+        self.connection.enroll_user.side_effect = TimeoutError("timed out")
+        self.connection.get_templates.return_value = []
+        self._verification([[SimpleNamespace(uid=12, fid=0, size=512, template=b"empreinte")]])
 
         self.assertTrue(self.service.enroler_utilisateur(user_id="123", name="Ada"))
 
-    def test_reports_failure_when_no_new_fingerprint(self):
-        ancienne = SimpleNamespace(size=512, template=b"ancienne")
+    def test_retries_while_the_device_saves(self):
         self.connection.enroll_user.return_value = False
-        self.connection.get_user_template.side_effect = [ancienne, ancienne]
+        self.connection.get_templates.return_value = []
+        self._verification([[], [SimpleNamespace(uid=12, fid=0, size=512, template=b"empreinte")]])
 
-        self.assertFalse(self.service.enroler_utilisateur(user_id="123", name="Ada"))
+        with patch("programme.enrollement.PAUSE_VERIFICATION", 0):
+            self.assertTrue(self.service.enroler_utilisateur(user_id="123", name="Ada"))
+
+    def test_reports_failure_when_no_new_fingerprint(self):
+        ancienne = SimpleNamespace(uid=12, fid=0, size=512, template=b"ancienne")
+        self.connection.enroll_user.return_value = False
+        self.connection.get_templates.return_value = [ancienne]
+        self._verification([[ancienne]] * 3)
+
+        with patch("programme.enrollement.PAUSE_VERIFICATION", 0):
+            self.assertFalse(self.service.enroler_utilisateur(user_id="123", name="Ada"))
 
     def test_assigns_card_to_existing_employee(self):
         self.connection.get_users.return_value = [

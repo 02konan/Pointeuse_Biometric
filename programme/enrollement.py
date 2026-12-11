@@ -1,8 +1,14 @@
 
+import time
+
 from programme.base_donnee import connexion
 from programme.pointeuses import journal, ouvrir, verrou
 
 ATTENTE_VERROU = 30  
+# Vérification de l'empreinte après l'enrôlement : quelques essais, la
+# pointeuse pouvant mettre un instant à enregistrer le modèle.
+ESSAIS_VERIFICATION = 3
+PAUSE_VERIFICATION = 1.5
 
 
 class FingerprintEnrollmentService:
@@ -11,6 +17,7 @@ class FingerprintEnrollmentService:
             connexion if connection_factory is None else connection_factory
         )
         self._verrous_tenus = {}
+        self._ouvrir = lambda ip: ouvrir(ip, timeout=20)
 
     def pointeuses_candidates(self):
         with self._connection_factory() as db:
@@ -36,7 +43,7 @@ class FingerprintEnrollmentService:
                 journal(f"Enrôlement : pointeuse {ip} occupée, essai de la suivante.")
                 continue
             try:
-                conn = ouvrir(ip, timeout=20)
+                conn = self._ouvrir(ip)
             except Exception as erreur:
                 acces.release()
                 journal(f"Enrôlement : pointeuse {ip} injoignable ({erreur}).")
@@ -51,6 +58,8 @@ class FingerprintEnrollmentService:
         try:
             conn.disconnect()
             print("Déconnecté de la pointeuse")
+        except Exception:
+            pass  # déjà fermée (voir enroler_utilisateur)
         finally:
             acces = self._verrous_tenus.pop(id(conn), None)
             if acces is not None:
@@ -58,14 +67,49 @@ class FingerprintEnrollmentService:
 
     @staticmethod
     def _empreinte(conn, uid, finger_index):
-        """Modèle d'empreinte présent sur la pointeuse pour ce doigt, ou None."""
+        """Modèle d'empreinte présent sur la pointeuse pour ce doigt, ou None.
+
+        Lecture groupée (get_templates), celle de la sauvegarde automatique
+        qui fonctionne sur les pointeuses en place ; get_user_template, que
+        certains firmwares ne gèrent pas, sert seulement de repli.
+        """
+        try:
+            for modele in conn.get_templates() or []:
+                if modele.uid == int(uid) and modele.fid == int(finger_index) and modele.size:
+                    return bytes(modele.template)
+        except Exception:
+            pass
         try:
             modele = conn.get_user_template(uid=int(uid), temp_id=int(finger_index))
-            if modele is None or not modele.size:
-                return None
-            return bytes(modele.template)
+            if modele is not None and modele.size:
+                return bytes(modele.template)
         except Exception:
-            return None
+            pass
+        return None
+
+    def _empreinte_enregistree(self, ip, uid, finger_index, avant):
+        """Vrai si la pointeuse porte une empreinte nouvelle pour ce doigt.
+
+        Lue par une connexion neuve : après un enrôlement dont pyzk n'a pas
+        compris la fin, la première connexion est inutilisable.
+        """
+        for essai in range(ESSAIS_VERIFICATION):
+            if essai:
+                time.sleep(PAUSE_VERIFICATION)
+            try:
+                conn = self._ouvrir(ip)
+            except Exception:
+                continue
+            try:
+                apres = self._empreinte(conn, uid, finger_index)
+            finally:
+                try:
+                    conn.disconnect()
+                except Exception:
+                    pass
+            if apres is not None and apres != avant:
+                return True
+        return False
 
     def enroler_utilisateur(self, uid=None, user_id:str="", name:str="", finger_index:int=0):
         connexion_pointeuse = None
@@ -82,12 +126,25 @@ class FingerprintEnrollmentService:
                 conn.set_user(uid=int(uid), name=str(name), user_id=str(user_id))
             avant = self._empreinte(conn, uid, finger_index)
             print(f"Placez le doigt pour enrôler {name} (ID={user_id})...")
-            signale = conn.enroll_user(uid=int(uid), temp_id=int(finger_index), user_id=str(user_id))
-            # pyzk renvoie False avec certains firmwares alors que l'empreinte
-            # est enregistrée : on vérifie sur la pointeuse qu'elle a changé.
-            apres = self._empreinte(conn, uid, finger_index)
-            if signale or (apres is not None and apres != avant):
+            # Avec certains firmwares, pyzk ne reconnaît pas la fin de
+            # l'enrôlement : il renvoie False, ou lève une exception au bout de
+            # 60 s d'attente, alors que l'empreinte est bien enregistrée.
+            try:
+                signale = conn.enroll_user(uid=int(uid), temp_id=int(finger_index), user_id=str(user_id))
+            except Exception as erreur:
+                journal(f"Enrôlement de {user_id} : fin non reconnue par pyzk ({erreur}), vérification sur la pointeuse.")
+                signale = False
+            if signale:
                 print(f"Utilisateur {name} enrôlé avec succès (ID={user_id}, doigt={finger_index})")
+                return True
+            # Vérification sur la pointeuse elle-même, par une connexion neuve
+            # (la pointeuse n'en accepte souvent qu'une à la fois).
+            try:
+                conn.disconnect()
+            except Exception:
+                pass
+            if self._empreinte_enregistree(pointeuse, uid, finger_index, avant):
+                print(f"Utilisateur {name} enrôlé avec succès (ID={user_id}, doigt={finger_index}), vérifié sur la pointeuse")
                 return True
             print(f"Échec de l'enrôlement de l'utilisateur {name} (ID={user_id}, doigt={finger_index})")
             return False
