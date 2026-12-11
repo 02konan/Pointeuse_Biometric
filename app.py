@@ -8,7 +8,7 @@ if getattr(sys, "frozen", False) and sys.stdout is None:
     rediriger_vers_fichier()
 
 from flask import render_template, request,send_file, redirect, url_for, jsonify, Response, session, flash
-from programme.read_data import historique_pointage,read_data_from_pr,verification_prof,pointage_invalid,read_raports,read_data_from_db,read_utilisateur,read_idsection,read_idrole,read_matricule, read_data_employe,read_data_presence,read_data_pointeuse,verification_utilisateur,generer_presence
+from programme.read_data import historique_pointage,read_data_from_pr,verification_prof,pointage_invalid,read_raports,read_data_from_db,read_utilisateur,read_idsection,read_idrole,read_matricule, read_data_employe,read_matricules_avec_carte,read_data_presence,read_data_pointeuse,verification_utilisateur,generer_presence
 from programme.Creat_data import creat_data_employee, creat_data_pointeuse,cret_User
 from programme.detecteur import get_etats_pointeuses
 from programme.attendance import programme_valider
@@ -354,7 +354,9 @@ class WebController:
     @staticmethod
     @login_required
     def intf_employee():
-        data = read_data_employe(session['section'])
+        data = read_data_employe(session['section']) or []
+        # Enrôlé = une empreinte (colonne calculée par la requête) ou une carte.
+        avec_carte = read_matricules_avec_carte()
         id_employee=read_matricule()
         table = []
         table_info=[]
@@ -373,7 +375,7 @@ class WebController:
                 'email': donnee[4],
                 'Poste': donnee[5],
                 'section': donnee[7],
-                'enrole': bool(donnee[9]) if len(donnee) > 9 else False,
+                'enrole': (bool(donnee[9]) if len(donnee) > 9 else False) or str(donnee[0]) in avec_carte,
             }
             table.append(information)
         return render_template('employee.html', active_page='employee', resultats=table,user_id=table_info)

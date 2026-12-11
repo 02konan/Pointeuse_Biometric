@@ -100,9 +100,12 @@ class FingerprintEnrollmentServiceTests(unittest.TestCase):
             self.assertFalse(self.service.enroler_utilisateur(user_id="123", name="Ada"))
 
     def test_assigns_card_to_existing_employee(self):
-        self.connection.get_users.return_value = [
-            SimpleNamespace(user_id="123", uid=5, card=0)
-        ]
+        # Comme pyzk : set_user ne renvoie rien en cas de succès ; la carte se
+        # retrouve à la relecture des utilisateurs.
+        self.connection.set_user.return_value = None
+        avant = [SimpleNamespace(user_id="123", uid=5, card=0)]
+        apres = [SimpleNamespace(user_id="123", uid=5, card=45678)]
+        self.connection.get_users.side_effect = [avant, avant, apres]
 
         result = self.service.enroler_carte(
             user_id="123", name="Ada", card_number=45678
@@ -113,6 +116,12 @@ class FingerprintEnrollmentServiceTests(unittest.TestCase):
             uid=5, name="Ada", user_id="123", card=45678
         )
         self.connection.disconnect.assert_called_once_with()
+
+    def test_reports_failure_when_card_not_found_on_device(self):
+        self.connection.set_user.return_value = None
+        self.connection.get_users.return_value = [SimpleNamespace(user_id="123", uid=5, card=0)]
+
+        self.assertFalse(self.service.enroler_carte(user_id="123", name="Ada", card_number=45678))
 
     def test_rejects_card_already_assigned_to_another_employee(self):
         self.connection.get_users.return_value = [

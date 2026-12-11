@@ -1321,16 +1321,3 @@ button:focus-visible {
   .topbar-search { display: none; }
   .dash-hero-valeur { font-size: 2.8rem; }
 }
-
-/* Employé déjà enrôlé : pastille à la place du bouton « Enrôler » */
-.badge-enrole {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  padding: 0.38rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  background: var(--bw-success-soft);
-  color: var(--bw-success);
-}

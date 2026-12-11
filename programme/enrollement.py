@@ -146,6 +146,22 @@ class FingerprintEnrollmentService:
             journal(f"Enrôlement de {user_id} : empreinte non enregistrée en base ({erreur}), "
                     "elle le sera à la prochaine sauvegarde automatique.")
 
+    def _memoriser_carte(self, user_id, nom, card_number):
+        """Enregistre tout de suite la carte dans utilisateurs_pointeuse (table
+        du partage entre pointeuses) : la page Employés est à jour aussitôt."""
+        try:
+            with self._connection_factory() as db:
+                with db.cursor() as cursor:
+                    cursor.execute(
+                        "INSERT INTO utilisateurs_pointeuse (identifiant, nom, carte) VALUES (%s, %s, %s) "
+                        "ON DUPLICATE KEY UPDATE carte = VALUES(carte)",
+                        (str(user_id), str(nom)[:64], int(card_number)),
+                    )
+                db.commit()
+        except Exception as erreur:
+            journal(f"Enrôlement de la carte de {user_id} : non enregistrée en base ({erreur}), "
+                    "elle le sera à la prochaine synchronisation.")
+
     def enroler_utilisateur(self, uid=None, user_id:str="", name:str="", finger_index:int=0):
         connexion_pointeuse = None
         try:
@@ -208,15 +224,22 @@ class FingerprintEnrollmentService:
                     print(f"Cette carte est déjà attribuée à l'utilisateur {user.user_id}.")
                     return False
             uid = utilisateur_existant.uid if utilisateur_existant else conn.next_uid
-            succes = conn.set_user(
+            # set_user de pyzk ne renvoie rien en cas de succès (il lève une
+            # exception en cas d'échec) : tester son retour faisait conclure à
+            # un échec à chaque fois. On relit plutôt la carte sur la pointeuse.
+            conn.set_user(
                 uid=int(uid),
                 name=str(name),
                 user_id=str(user_id),
                 card=int(card_number),
             )
-            if succes:
-                print(f"Carte enrôlée pour {name} (ID={user_id}).")
-            return bool(succes)
+            enregistre = self._find_user(conn, user_id)
+            if enregistre is None or int(enregistre.card or 0) != int(card_number):
+                print(f"Carte non retrouvée sur la pointeuse pour {name} (ID={user_id}).")
+                return False
+            print(f"Carte enrôlée pour {name} (ID={user_id}).")
+            self._memoriser_carte(user_id, name, card_number)
+            return True
         except Exception as e:
             print(f"Erreur pendant l’enrôlement de la carte : {e}")
             return False

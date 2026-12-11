@@ -333,6 +333,18 @@ class AttendanceReadRepository:
         except Exception as e:
             print("Erreur générale :", e)
 
+    def read_matricules_avec_carte(self):
+        """Matricules qui ont une carte, d'après la table de partage entre
+        pointeuses. Vide si elle n'existe pas encore (créée par l'application
+        de bureau au premier démarrage)."""
+        try:
+            with self._connection_factory() as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute("SELECT identifiant FROM utilisateurs_pointeuse WHERE carte > 0")
+                    return {str(ligne[0]) for ligne in cursor.fetchall()}
+        except Exception:
+            return set()
+
     def read_data_presence(self, section_name):
         try:
             with self._connection_factory() as conn:
@@ -681,6 +693,7 @@ read_data_from_db = _service.read_data_from_db
 historique_pointage = _service.historique_pointage
 read_data_from_pr = _service.read_data_from_pr
 read_data_employe = _service.read_data_employe
+read_matricules_avec_carte = _service.read_matricules_avec_carte
 read_data_presence = _service.read_data_presence
 read_data_pointeuse = _service.read_data_pointeuse
 verification_utilisateur = _service.verification_utilisateur
