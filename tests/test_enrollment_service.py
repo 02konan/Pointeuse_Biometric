@@ -70,6 +70,26 @@ class FingerprintEnrollmentServiceTests(unittest.TestCase):
         with patch("programme.enrollement.PAUSE_VERIFICATION", 0):
             self.assertTrue(self.service.enroler_utilisateur(user_id="123", name="Ada"))
 
+    def test_saves_the_new_fingerprint_in_database_right_away(self):
+        curseur = Mock()
+        curseur.fetchone.side_effect = [(5,), None]   # pointeuse 5 ; empreinte absente
+        db = Mock()
+        db.__enter__ = Mock(return_value=db)
+        db.__exit__ = Mock(return_value=False)
+        db.cursor.return_value.__enter__ = Mock(return_value=curseur)
+        db.cursor.return_value.__exit__ = Mock(return_value=False)
+        self.service._connection_factory = Mock(return_value=db)
+        self.connection.enroll_user.return_value = False
+        self.connection.get_templates.return_value = []
+        self._verification([[SimpleNamespace(uid=12, fid=0, size=512, template=b"empreinte")]])
+
+        self.assertTrue(self.service.enroler_utilisateur(user_id="123", name="Ada"))
+
+        insertion = curseur.execute.call_args_list[-1].args
+        self.assertIn("INSERT INTO empreintes", insertion[0])
+        self.assertEqual(insertion[1], (12, "123", "Ada", 0, b"empreinte", 5))
+        db.commit.assert_called_once()
+
     def test_reports_failure_when_no_new_fingerprint(self):
         ancienne = SimpleNamespace(uid=12, fid=0, size=512, template=b"ancienne")
         self.connection.enroll_user.return_value = False

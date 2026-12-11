@@ -294,6 +294,9 @@ class AttendanceReadRepository:
             return None
 
     def read_data_employe(self, section_name):
+        """Employés, avec en dernière colonne « enrôlé » : une empreinte est
+        enregistrée pour une pointeuse de la section (même règle que
+        l'ancien filtre, qui masquait ces employés au lieu de les signaler)."""
         try:
             with self._connection_factory() as conn:
                 with conn.cursor() as cursor:
@@ -306,20 +309,20 @@ class AttendanceReadRepository:
         e.poste,
         e.date_embauche,
         e.section,
-        e.ID_Employe
+        e.ID_Employe,
+        EXISTS (
+            SELECT 1
+            FROM empreintes em
+            JOIN pointeuse pt
+                ON pt.idPointeuse = em.idPointeuse
+            JOIN section s
+                ON s.idPointeuse = pt.idPointeuse
+            WHERE s.IDSection = %s
+              AND em.IDEmploye = e.matricule
+        ) AS enrole
     FROM employe e
     LEFT JOIN Programme p
         ON e.matricule = p.professeur_code
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM empreintes em
-        JOIN pointeuse pt
-            ON pt.idPointeuse = em.idPointeuse
-        JOIN section s
-            ON s.idPointeuse = pt.idPointeuse
-        WHERE s.IDSection =%s
-          AND em.IDEmploye = e.matricule
-    )
     ORDER BY e.ID_Employe DESC
 
     """

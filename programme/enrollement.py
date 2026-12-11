@@ -88,7 +88,7 @@ class FingerprintEnrollmentService:
         return None
 
     def _empreinte_enregistree(self, ip, uid, finger_index, avant):
-        """Vrai si la pointeuse porte une empreinte nouvelle pour ce doigt.
+        """Nouvelle empreinte de ce doigt sur la pointeuse, ou None.
 
         Lue par une connexion neuve : après un enrôlement dont pyzk n'a pas
         compris la fin, la première connexion est inutilisable.
@@ -108,8 +108,43 @@ class FingerprintEnrollmentService:
                 except Exception:
                     pass
             if apres is not None and apres != avant:
-                return True
-        return False
+                return apres
+        return None
+
+    def _memoriser(self, ip, uid, user_id, nom, finger_index, modele):
+        """Enregistre tout de suite l'empreinte en base, sans attendre la
+        sauvegarde automatique (30 min) : la page Employés affiche ainsi
+        l'employé comme enrôlé dès son retour."""
+        if not modele:
+            return
+        try:
+            with self._connection_factory() as db:
+                with db.cursor() as cursor:
+                    cursor.execute("SELECT idPointeuse FROM pointeuse WHERE TRIM(AdresseIp) = %s LIMIT 1", (ip,))
+                    ligne = cursor.fetchone()
+                    if not ligne:
+                        return
+                    cursor.execute(
+                        "SELECT 1 FROM empreintes WHERE IDEmploye = %s AND IDEmpreinte = %s",
+                        (str(user_id), int(finger_index)),
+                    )
+                    if cursor.fetchone():
+                        # Ré-enrôlement du même doigt : la nouvelle empreinte remplace l'ancienne.
+                        cursor.execute(
+                            "UPDATE empreintes SET Empreintes = %s, ID_DEVICE = %s, IDPointeuse = %s "
+                            "WHERE IDEmploye = %s AND IDEmpreinte = %s",
+                            (modele, int(uid), ligne[0], str(user_id), int(finger_index)),
+                        )
+                    else:
+                        cursor.execute(
+                            "INSERT INTO empreintes (ID_DEVICE, IDEmploye, Nom, IDEmpreinte, Empreintes, IDPointeuse) "
+                            "VALUES (%s, %s, %s, %s, %s, %s)",
+                            (int(uid), str(user_id), str(nom), int(finger_index), modele, ligne[0]),
+                        )
+                db.commit()
+        except Exception as erreur:
+            journal(f"Enrôlement de {user_id} : empreinte non enregistrée en base ({erreur}), "
+                    "elle le sera à la prochaine sauvegarde automatique.")
 
     def enroler_utilisateur(self, uid=None, user_id:str="", name:str="", finger_index:int=0):
         connexion_pointeuse = None
@@ -136,6 +171,8 @@ class FingerprintEnrollmentService:
                 signale = False
             if signale:
                 print(f"Utilisateur {name} enrôlé avec succès (ID={user_id}, doigt={finger_index})")
+                self._memoriser(pointeuse, uid, user_id, name, finger_index,
+                                self._empreinte(conn, uid, finger_index))
                 return True
             # Vérification sur la pointeuse elle-même, par une connexion neuve
             # (la pointeuse n'en accepte souvent qu'une à la fois).
@@ -143,8 +180,10 @@ class FingerprintEnrollmentService:
                 conn.disconnect()
             except Exception:
                 pass
-            if self._empreinte_enregistree(pointeuse, uid, finger_index, avant):
+            modele = self._empreinte_enregistree(pointeuse, uid, finger_index, avant)
+            if modele is not None:
                 print(f"Utilisateur {name} enrôlé avec succès (ID={user_id}, doigt={finger_index}), vérifié sur la pointeuse")
+                self._memoriser(pointeuse, uid, user_id, name, finger_index, modele)
                 return True
             print(f"Échec de l'enrôlement de l'utilisateur {name} (ID={user_id}, doigt={finger_index})")
             return False

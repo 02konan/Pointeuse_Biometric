@@ -373,6 +373,7 @@ class WebController:
                 'email': donnee[4],
                 'Poste': donnee[5],
                 'section': donnee[7],
+                'enrole': bool(donnee[9]) if len(donnee) > 9 else False,
             }
             table.append(information)
         return render_template('employee.html', active_page='employee', resultats=table,user_id=table_info)
