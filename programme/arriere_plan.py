@@ -23,5 +23,5 @@ def _toujours(nom, boucle, *args):
 
 def demarrer_services():
     superviseur.demarrer()
-    # _toujours("synchro-eduflow", sync_programme_periodique, 180)
-    # _toujours("presences-programme", synchronisation_attendance, 60)
+    _toujours("synchro-eduflow", sync_programme_periodique, 180)
+    _toujours("presences-programme", synchronisation_attendance, 60)

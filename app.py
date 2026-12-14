@@ -1015,9 +1015,6 @@ def lancer_flask():
     )
 
 
-
-
-
 if __name__ == '__main__':
     demarrer_services()
     lancer_flask()
